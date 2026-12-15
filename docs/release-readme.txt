@@ -41,4 +41,4 @@ administrator, open password-protected archives, or log in to Steam. None of
 its files makes network connections.
 
 Licences: THIRD-PARTY-NOTICES.md
-Source: https://github.com/{REPO}
+Source and issues: https://github.com/kauffinger/cs-demo-ui

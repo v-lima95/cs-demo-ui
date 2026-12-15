@@ -17,7 +17,7 @@ Releases aren't code-signed yet, so Windows SmartScreen may warn the first time 
 - Attestations, for releases built while the repository is public:
 
   ```bash
-  gh attestation verify cs-demo-ui-windows-x64.zip -R v-lima95/cs-demo-ui
+  gh attestation verify cs-demo-ui-windows-x64.zip -R kauffinger/cs-demo-ui
   ```
 
   The same works for each file inside (`server.dll`, `hud-csgo.dll`, `cs-demo-ui.exe`, `hud-launcher.exe`, `hud-history.exe`). The SBOM (third-party code inside) is attested to them too: add `--predicate-type https://cyclonedx.org/bom`. Releases built while the repository was private have no attestations; their notes and `README.txt` leave this check out.

@@ -29,8 +29,7 @@ $root = $Repo
 if (-not $Out) { $Out = Join-Path $root 'dist' }
 if (-not $NotesPath) { $NotesPath = Join-Path $root 'out\release-notes.md' }
 # Not $repo: PowerShell names ignore case, and $Repo is the checkout.
-# A fork's own releases name the fork.
-$gitHubRepo = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { 'v-lima95/cs-demo-ui' }
+$gitHubRepo = 'kauffinger/cs-demo-ui'
 Add-Type -AssemblyName System.IO.Compression
 
 $build = Join-Path $root 'out\launcher-Release'
@@ -88,7 +87,7 @@ New-Item -ItemType Directory $stage | Out-Null
 $readme = (Get-Content (Join-Path $root 'docs\release-readme.txt') -Raw).Replace("`r`n", "`n")
 $check = if ($Attested) { "- With the GitHub CLI:`n  gh attestation verify server.dll -R $gitHubRepo`n" } else { '' }
 if (-not $readme.Contains("{ATTESTATION}`n")) { throw 'release-readme.txt has no {ATTESTATION} line' }
-$readme = $readme.Replace('{VERSION}', $Version).Replace('{REPO}', $gitHubRepo).Replace("{ATTESTATION}`n", $check).Replace("`n", "`r`n")
+$readme = $readme.Replace('{VERSION}', $Version).Replace("{ATTESTATION}`n", $check).Replace("`n", "`r`n")
 [IO.File]::WriteAllText((Join-Path $stage 'README.txt'), $readme, (New-Object Text.UTF8Encoding($false)))
 
 $name = "cs-demo-ui-$Version"

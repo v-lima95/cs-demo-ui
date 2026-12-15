@@ -1,6 +1,6 @@
 # Linux
 
-The panel in the native Linux CS2, on Vulkan. CS2 demos only: the CS:GO plugin and Smart App Control's part are Windows'. Everything else in the [guide](how-to-use.md) applies, the window included.
+The panel in the native Linux CS2, on Vulkan. CS2 demos only: the CS:GO plugin and Smart App Control's part are Windows'. Everything else in the [guide](how-to-use.md) applies, the window included. This fork publishes the Linux release; Windows releases are [kauffinger/cs-demo-ui](https://github.com/kauffinger/cs-demo-ui/releases)'s.
 
 ## Install
 
@@ -23,7 +23,7 @@ Debian 13, Ubuntu 25.04: `build-essential git python3 libvulkan-dev golang libsd
 
 This build needs a glibc at least as new as the one it was built with, and SDL3 installed. `linux/install.sh --uninstall` removes it.
 
-The release is built by `linux/package.sh <version>`, in CS2's Steam Runtime (sniper) SDK image with Docker: the plugin and layer are built for the runtime they load in, SDL3 and the C++ runtime are linked in, and a check refuses anything needing a glibc newer than 2.31. Two builds give the same bytes.
+The release is built by [`release-linux.yml`](../.github/workflows/release-linux.yml) with `linux/package.sh <version>`, in CS2's Steam Runtime (sniper) SDK image with Docker: the plugin and layer are built for the runtime they load in, SDL3 and the C++ runtime are linked in, and a check refuses anything needing a glibc newer than 2.31. Two builds give the same bytes.
 
 ## Use
 
