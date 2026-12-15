@@ -19,7 +19,7 @@ linux/build.sh --test
 linux/install.sh
 ```
 
-Debian, Ubuntu: `build-essential git python3 libvulkan-dev golang libsdl3-dev`. Without Go everything but `hud-history` builds: the panel works, but has no kill, death and bad-shot steps, no summary, and an empty graph after a seek. Without SDL3 there's no window: cs-demo-ui works from a terminal.
+Debian 13, Ubuntu 25.04: `build-essential git python3 libvulkan-dev golang libsdl3-dev pkg-config`. Fedora: `gcc-c++ make git python3 vulkan-headers golang SDL3-devel pkgconf-pkg-config`. openSUSE Tumbleweed: the same, with `go` for `golang`. What each is for: [README](../README.md#build-it-yourself). Without Go everything but `hud-history` builds: the panel works, but has no kill, death and bad-shot steps, no summary, and an empty graph after a seek. Without SDL3 there's no window: cs-demo-ui works from a terminal.
 
 This build needs a glibc at least as new as the one it was built with, and SDL3 installed. `linux/install.sh --uninstall` removes it.
 
