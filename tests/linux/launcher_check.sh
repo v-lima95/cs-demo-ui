@@ -78,8 +78,13 @@ export SEEN=$box/seen PLAY_SECONDS=3
 play() { timeout 60 "$app/cs-demo-ui" "$demos/partida é.dem" "$@"; }
 
 steam=
-play > "$box/out" 2>&1
-check "refuses without Steam" "$?/$(grep -c "Steam isn't running" "$box/out")" 1/1
+# The launcher looks for Steam among all processes, so this check needs Steam closed.
+if pgrep -x steam >/dev/null; then
+    echo "skip refuses without Steam: Steam is open"
+else
+    play > "$box/out" 2>&1
+    check "refuses without Steam" "$?/$(grep -c "Steam isn't running" "$box/out")" 1/1
+fi
 cp "$(command -v sleep)" "$box/bin/steam"
 "$box/bin/steam" 600 &
 steam=$!

@@ -35,5 +35,5 @@ sed "s|@LIBRARY@|$game/csgo/cs_demo_ui/vulkan/libcs_demo_ui_vulkan_layer.so|" li
 printf '#!/bin/sh\necho "$@" >> "%s/opened-links.txt"\n' "$out" > "$out/lib/xdg-open"
 chmod +x "$out/lib/xdg-open"
 cd "$out"
-PATH=$out/lib:$PATH VK_ADD_IMPLICIT_LAYER_PATH=$game/csgo/cs_demo_ui/vulkan/implicit_layer.d XDG_DATA_DIRS=$game/csgo/cs_demo_ui \
+PATH=$out/lib:$PATH VK_ADD_IMPLICIT_LAYER_PATH=$game/csgo/cs_demo_ui/vulkan/implicit_layer.d XDG_DATA_DIRS=$game/csgo/cs_demo_ui:${XDG_DATA_DIRS:-/usr/local/share:/usr/share} \
     ENABLE_CS_DEMO_UI_OVERLAY=1 LD_LIBRARY_PATH=$out/lib ./layer_check "$game" "$out"
