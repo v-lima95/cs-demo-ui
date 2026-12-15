@@ -4,17 +4,19 @@ See whether your shots were accurate. cs-demo-ui adds a panel to CS2 demos that 
 
 ![CS2 playing a demo, with the cs-demo-ui panel at the right edge of the screen](docs/images/how-to-use/demo-with-panel.jpg)
 
-Free and open source, for Windows. Plays CS2 demos, and old CS:GO demos too. On the web as COPE: [cope.run](https://cope.run).
+Free and open source, for Windows and Linux. Plays CS2 demos, and old CS:GO demos too. On the web as COPE: [cope.run](https://cope.run).
 
-**[Download the latest version](https://github.com/kauffinger/cs-demo-ui/releases/latest)** · **[Full guide with screenshots](docs/how-to-use.md)**
+**[Download the latest version](https://github.com/kauffinger/cs-demo-ui/releases/latest)** · **[Full guide with screenshots](docs/how-to-use.md)** · **[Linux](docs/linux.md)**
 
 ## What you need
 
-- A Windows PC with CS2 installed through Steam.
+- A Windows PC, or a Linux PC with the native CS2, installed through Steam. On Linux you build cs-demo-ui yourself: [Linux](#linux).
 - Steam running and signed in.
 - A demo: a `.dem` file from your CS2 match history, FACEIT, HLTV or anywhere else. If it came packed (`.zip`, `.rar`, `.gz`…), unpack it first.
 
 ## Watch a demo
+
+On Windows:
 
 1. Download [`cs-demo-ui-windows-x64.zip`](https://github.com/kauffinger/cs-demo-ui/releases/latest/download/cs-demo-ui-windows-x64.zip), the latest release. Older ones: [releases page](https://github.com/kauffinger/cs-demo-ui/releases).
 2. Right-click the zip, choose **Extract All**, and pick a folder, e.g. `C:\cs-demo-ui`. Keep the files together in that folder.
@@ -61,11 +63,19 @@ How to use each of these: [the guide](docs/how-to-use.md).
 
 ## Linux
 
-Builds from source for the native Linux CS2: [docs/linux.md](docs/linux.md).
+cs-demo-ui runs on the native Linux CS2 (Vulkan), with the same panel and window. There's no download yet: build it on the PC that plays.
+
+```bash
+sudo pacman -S --needed base-devel git python vulkan-headers go sdl3     # Arch, CachyOS
+linux/build.sh --test
+linux/install.sh
+```
+
+Then open **cs-demo-ui** from the menu, or open a `.dem` file with it, and use it as above. CS2 demos only. `linux/install.sh --uninstall` removes it. Debian and Ubuntu packages, the terminal launcher and what differs from Windows: [docs/linux.md](docs/linux.md).
 
 ## CS:GO demos
 
-Install **Counter-Strike: Global Offensive** (the legacy version) from your Steam library, then open the CS:GO demo in `cs-demo-ui.exe` as above. Some features are CS2 only for now: [CS:GO demos](docs/how-to-use.md#csgo-demos).
+Install **Counter-Strike: Global Offensive** (the legacy version) from your Steam library, then open the CS:GO demo in `cs-demo-ui.exe` as above. Windows only. Some features are CS2 only for now: [CS:GO demos](docs/how-to-use.md#csgo-demos).
 
 ## If something goes wrong
 
@@ -83,7 +93,7 @@ The window says what's wrong:
 - **CS2 crashed:** nothing to do. cs-demo-ui cleans up the next time you use it.
 - **No panel after a CS2 update:** the window says when CS2 is newer than this cs-demo-ui was tested on. Check the [releases page](https://github.com/kauffinger/cs-demo-ui/releases) for a newer one.
 
-More answers: [If something goes wrong](docs/how-to-use.md#if-something-goes-wrong). Still stuck? [Open an issue](https://github.com/kauffinger/cs-demo-ui/issues).
+More answers: [If something goes wrong](docs/how-to-use.md#if-something-goes-wrong), and on Linux [If no panel shows](docs/linux.md#if-no-panel-shows). Still stuck? [Open an issue](https://github.com/kauffinger/cs-demo-ui/issues).
 
 ## Is it safe?
 
