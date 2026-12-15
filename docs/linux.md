@@ -4,6 +4,15 @@ The panel in the native Linux CS2, on Vulkan. CS2 demos only: the CS:GO plugin a
 
 ## Install
 
+1. Download [`cs-demo-ui-linux-x64.tar.gz`](https://github.com/v-lima95/cs-demo-ui/releases/latest/download/cs-demo-ui-linux-x64.tar.gz), the latest release. Older ones: [releases page](https://github.com/v-lima95/cs-demo-ui/releases).
+2. Extract it and run `./install.sh` in its folder.
+
+It installs for your user, no root needed: a menu entry that opens `.dem` files, and the `cs-demo-ui` command in `~/.local/bin`. Any distribution with glibc 2.31 or newer, as CS2's own runtime: nothing else to install. `./install.sh --uninstall` removes it; recordings, settings and `progress.csv` stay. To update, install the new one over it.
+
+`SHA256SUMS.txt` on the release page lists every file's SHA-256, and each file has a GitHub build attestation: `gh attestation verify cs-demo-ui-linux-x64.tar.gz -R v-lima95/cs-demo-ui`.
+
+## Build it yourself
+
 ```bash
 sudo pacman -S --needed base-devel git python vulkan-headers go sdl3     # Arch, CachyOS
 linux/build.sh --test
@@ -12,9 +21,9 @@ linux/install.sh
 
 Debian, Ubuntu: `build-essential git python3 libvulkan-dev golang libsdl3-dev`. Without Go everything but `hud-history` builds: the panel works, but has no kill, death and bad-shot steps, no summary, and an empty graph after a seek. Without SDL3 there's no window: cs-demo-ui works from a terminal.
 
-Build on the PC that plays, or an older distribution: the libraries need a glibc at least as new as the one they were built with.
+This build needs a glibc at least as new as the one it was built with, and SDL3 installed. `linux/install.sh --uninstall` removes it.
 
-`linux/install.sh --uninstall` removes it.
+The release is built by `linux/package.sh <version>`, in CS2's Steam Runtime (sniper) SDK image with Docker: the plugin and layer are built for the runtime they load in, SDL3 and the C++ runtime are linked in, and a check refuses anything needing a glibc newer than 2.31. Two builds give the same bytes.
 
 ## Use
 
@@ -56,5 +65,5 @@ Like on Windows, a session adds one line to `gameinfo.gi` and the folder `game/c
 | | |
 |---|---|
 | `linux/build.sh --test` | The unit tests, under AddressSanitizer and UBSan |
-| `tests/linux/launcher_check.sh` | The launcher from start to end, on a made-up Steam and CS2, then a session through the window with no screen |
-| `tools/linux_layer_check/build.sh` | The panel, drawn through the real Vulkan loader and the layer, and clicked through SDL events, without CS2. Pictures in `out/linux-check` |
+| `tests/linux/launcher_check.sh` | The launcher from start to end, on a made-up Steam and CS2, then a session through the window with no screen, then install and uninstall. `out/linux-release` as argument checks `linux/package.sh`'s build |
+| `tools/linux_layer_check/build.sh` | The panel, drawn through the real Vulkan loader and the layer, and clicked through SDL events, without CS2. Pictures in `out/linux-check`. `out/linux-release` as argument checks the release's layer |

@@ -25,6 +25,9 @@ jobs:
       contents: write      # the draft release
       id-token: write      # signing attestations
       attestations: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Version
         id: version
@@ -144,3 +147,80 @@ jobs:
           }
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "Draft: $(gh release view $env:TAG --json url --jq .url)"
+
+  # After the Windows job, which drafts the release: adds the Linux archive, its line in SHA256SUMS.txt and its notes.
+  linux:
+    name: Build and add the Linux release
+    needs: release
+    timeout-minutes: 40
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write      # the draft release
+      id-token: write      # signing attestations
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # In the Steam Runtime SDK image; it, SDL3 and the Go toolchain are pinned in tools/pins.txt.
+      - name: Build
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: linux/package.sh "$VERSION" "$GITHUB_WORKSPACE/dist"
+
+      - name: Check
+        run: tests/linux/launcher_check.sh out/linux-release
+
+      - name: Attest build provenance
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/cs-demo-ui-linux-x64.tar.gz
+            out/linux-release/cs-demo-ui
+            out/linux-release/cs-demo-ui-window
+            out/linux-release/libserver.so
+            out/linux-release/libcs_demo_ui_vulkan_layer.so
+            out/linux-release/hud-history
+
+      - name: Keep the files with the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ needs.release.outputs.version }}-linux
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Add to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+          ATTESTED: ${{ !github.event.repository.private }}
+        run: |
+          archive=cs-demo-ui-linux-x64.tar.gz
+          gh release upload "$TAG" "dist/$archive" --clobber
+          mkdir sums
+          gh release download "$TAG" -p SHA256SUMS.txt -D sums
+          { grep -v "  $archive\$" sums/SHA256SUMS.txt || true; (cd dist && sha256sum "$archive"); } | sort -k2 > SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber
+
+          gh release view "$TAG" --json body --jq .body | sed '/^### Linux$/,$d' > notes.md
+          {
+            echo
+            echo '### Linux'
+            echo
+            echo "Extract **$archive**, run \`./install.sh\` in its folder, start Steam and open cs-demo-ui from the menu, or a \`.dem\` file with it. For the native Linux CS2 (CS2 demos only), on any distribution with glibc 2.31 or newer. \`README.txt\` inside has the details; the guide: [docs/linux.md](https://github.com/$GH_REPO/blob/main/docs/linux.md)."
+            echo
+            (cd out/linux-release && sha256sum libserver.so libcs_demo_ui_vulkan_layer.so cs-demo-ui cs-demo-ui-window hud-history) |
+              while read -r hash file; do echo "- \`$file\`: \`$hash\`"; done
+            if [ "$ATTESTED" = true ]; then
+              fence='```'
+              printf '\n%sbash\ngh attestation verify %s -R %s\n%s\n' "$fence" "$archive" "$GH_REPO" "$fence"
+            fi
+            echo
+            echo "Built in the Steam Runtime (sniper) SDK, \`$(sed -n 's/^sniper_sdk *= *//p' tools/pins.txt)\`, with SDL $(sed -n 's/^sdl3 *= *//p' tools/pins.txt) inside \`cs-demo-ui-window\`."
+          } >> notes.md
+          gh release edit "$TAG" --notes-file notes.md

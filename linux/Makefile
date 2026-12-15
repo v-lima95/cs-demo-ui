@@ -29,6 +29,7 @@ WINDOW_IMGUI = $(foreach name,imgui imgui_draw imgui_tables imgui_widgets,$(IMGU
 	$(IMGUI)/backends/imgui_impl_sdl3.cpp $(IMGUI)/backends/imgui_impl_sdlrenderer3.cpp
 WINDOW = $(filter-out %/main.cpp,$(LAUNCHER)) $(call core,recent window_model) $(WINDOW_OWN) $(WINDOW_IMGUI)
 SDL_CFLAGS = $(shell pkg-config --cflags sdl3 2>/dev/null)
+# linux/package.sh links SDL3 and the C++ runtime statically: LDFLAGS, SDL_LIBS.
 SDL_LIBS = $(shell pkg-config --libs sdl3 2>/dev/null)
 WINDOW_FLAGS = -O2 -I$(IMGUI) -I$(IMGUI)/backends -I$(ROOT)/launcher/window $(SDL_CFLAGS) \
 	-DHUD_VERSION=\"$(VERSION)\" -Wa,-I$(ROOT)/fonts/saira-semi-condensed
@@ -65,11 +66,11 @@ $(foreach source,$(TESTS),$(eval $(call compile,tests,$(source),-O1 -g -Wno-unus
 
 $(OUT)/cs-demo-ui: $(foreach source,$(LAUNCHER),$(call object,launcher,$(source)))
 	@mkdir -p $(@D)
-	$(CXX) -s -o $@ $^
+	$(CXX) $(LDFLAGS) -s -o $@ $^
 $(OUT)/cs-demo-ui-window: $(foreach source,$(filter-out $(WINDOW_OWN) $(WINDOW_IMGUI),$(WINDOW)),\
 	$(call object,launcher,$(source))) $(foreach source,$(WINDOW_OWN) $(WINDOW_IMGUI),$(call object,window,$(source)))
 	@mkdir -p $(@D)
-	$(CXX) -s -o $@ $^ $(SDL_LIBS) -lpthread
+	$(CXX) $(LDFLAGS) -s -o $@ $^ $(SDL_LIBS) -lpthread
 $(OBJ)/hud_tests: $(foreach source,$(TESTS),$(call object,tests,$(source)))
 	$(CXX) $(SANITIZE) -o $@ $^
 

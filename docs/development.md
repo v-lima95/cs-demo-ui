@@ -88,3 +88,5 @@ git push origin v1.0.0
 Or a draft from `main`, tagged on publishing: `gh workflow run release.yml -f version=1.0.0-rc.1`.
 
 Before building, the workflow copies the clean source tree to a deeper folder on the runner. It builds in both folders and requires identical binaries. It runs the tests, packages zip, symbols, SBOM and `SHA256SUMS.txt`, attests them (public repo only), and saves a **draft**. Review, then publish on GitHub. The zip's `README.txt` is [release-readme.txt](release-readme.txt). Verifying a download: [code-signing.md](code-signing.md).
+
+A second job then builds `cs-demo-ui-linux-x64.tar.gz` with [`linux/package.sh`](../linux/package.sh), runs `tests/linux/launcher_check.sh` on it, attests it and adds it, its line in `SHA256SUMS.txt` and a Linux part of the notes to the draft. Its `README.txt` is [release-readme-linux.txt](release-readme-linux.txt). More: [linux.md](linux.md#build-it-yourself).
