@@ -10,7 +10,7 @@ cs-demo-ui adds a panel to CS2 demo playback, and to CS:GO's ([CS:GO demos](#csg
 
 You need Windows, CS2 installed through Steam, Steam running and signed in, and a CS2 demo (`.dem`) from anywhere: match history, FACEIT, HLTV. Current CS2 doesn't play demos recorded before 28 July 2025.
 
-1. Download [`cs-demo-ui-windows-x64.zip`](https://github.com/v-lima95/cs-demo-ui/releases/latest/download/cs-demo-ui-windows-x64.zip), the latest release. Older ones: [releases page](https://github.com/v-lima95/cs-demo-ui/releases).
+1. Download [`cs-demo-ui-windows-x64.zip`](https://github.com/kauffinger/cs-demo-ui/releases/latest/download/cs-demo-ui-windows-x64.zip), the latest release. Older ones: [releases page](https://github.com/kauffinger/cs-demo-ui/releases).
 2. Unzip it anywhere, e.g. `C:\Tools\cs-demo-ui`, and keep its files together.
 3. The first time, Windows may say it "protected your PC", because the files aren't code-signed: click **More info**, then **Run anyway**. Smart App Control blocks them outright ([If something goes wrong](#if-something-goes-wrong)).
 

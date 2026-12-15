@@ -89,4 +89,11 @@ Or a draft from `main`, tagged on publishing: `gh workflow run release.yml -f ve
 
 Before building, the workflow copies the clean source tree to a deeper folder on the runner. It builds in both folders and requires identical binaries. It runs the tests, packages zip, symbols, SBOM and `SHA256SUMS.txt`, attests them (public repo only), and saves a **draft**. Review, then publish on GitHub. The zip's `README.txt` is [release-readme.txt](release-readme.txt). Verifying a download: [code-signing.md](code-signing.md).
 
-A second job then builds `cs-demo-ui-linux-x64.tar.gz` with [`linux/package.sh`](../linux/package.sh), runs `tests/linux/launcher_check.sh` on it, attests it and adds it, its line in `SHA256SUMS.txt` and a Linux part of the notes to the draft. Its `README.txt` is [release-readme-linux.txt](release-readme-linux.txt). More: [linux.md](linux.md#build-it-yourself).
+This fork publishes only the Linux release, through [`release-linux.yml`](../.github/workflows/release-linux.yml). Its versions are the cs-demo-ui version they're built on and a Linux build number, tagged `linux-v`, so `release.yml` doesn't start:
+
+```bash
+git tag linux-v1.17.1-1
+git push origin linux-v1.17.1-1
+```
+
+Or a draft from `main`, tagged on publishing: `gh workflow run release-linux.yml -f version=1.17.1-1`. It builds `cs-demo-ui-linux-x64.tar.gz` with [`linux/package.sh`](../linux/package.sh), runs `tests/linux/launcher_check.sh` on it, attests it, writes `SHA256SUMS.txt` and the notes, and saves a **draft**. Its `README.txt` is [release-readme-linux.txt](release-readme-linux.txt). More: [linux.md](linux.md#build-it-yourself).
