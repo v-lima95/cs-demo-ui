@@ -1,33 +1,43 @@
-# cs-demo-ui
+# cs-demo-ui for Linux
 
 See whether your shots were accurate. cs-demo-ui adds a panel to CS2 demos that shows, for the player you're watching, how fast they're moving, whether they were slow enough to shoot accurately, and how well each shot was timed against their counter-strafe.
 
 ![CS2 playing a demo, with the cs-demo-ui panel at the right edge of the screen](docs/images/how-to-use/demo-with-panel.jpg)
 
-Free and open source, for Windows and Linux. Plays CS2 demos, and old CS:GO demos too. On the web as COPE: [cope.run](https://cope.run).
+This is a fork of [kauffinger/cs-demo-ui](https://github.com/kauffinger/cs-demo-ui) for the native Linux CS2, with the same panel and window. It publishes only the Linux release. **On Windows, use the original:** [kauffinger/cs-demo-ui releases](https://github.com/kauffinger/cs-demo-ui/releases/latest). What differs from it: CS2 demos only (the original also plays old CS:GO demos), and the panel is drawn through Vulkan instead of Direct3D.
 
-**[Download for Windows](https://github.com/kauffinger/cs-demo-ui/releases/latest)** · **[Download for Linux](https://github.com/v-lima95/cs-demo-ui/releases/latest)** · **[Full guide with screenshots](docs/how-to-use.md)**
-
-This fork adds native Linux support and publishes the Linux release. Windows releases come from the original project, [kauffinger/cs-demo-ui](https://github.com/kauffinger/cs-demo-ui).
+Free and open source. **[Download for Linux](https://github.com/v-lima95/cs-demo-ui-linux/releases/latest)** · **[Linux guide](docs/linux.md)** · **[Full guide with screenshots](docs/how-to-use.md)** (written for Windows; the panel and window are the same)
 
 ## What you need
 
-- A Windows PC, or a Linux PC with the native CS2, installed through Steam.
+- A Linux PC with CS2 installed through Steam (the native version, not Proton), and glibc 2.31 or newer: Ubuntu 20.04, Debian 11, Fedora 32 and later.
 - Steam running and signed in.
 - A demo: a `.dem` file from your CS2 match history, FACEIT, HLTV or anywhere else. If it came packed (`.zip`, `.rar`, `.gz`…), unpack it first.
 
+## Install
+
+The release brings everything it needs: no packages to install. In a terminal:
+
+```bash
+curl -LO https://github.com/v-lima95/cs-demo-ui-linux/releases/latest/download/cs-demo-ui-linux-x64.tar.gz
+tar -xzf cs-demo-ui-linux-x64.tar.gz
+cd cs-demo-ui-*-linux-x64
+./install.sh
+```
+
+1. `curl -LO` downloads the latest release into the current folder. `-L` follows GitHub's redirect to the file, `-O` keeps its name.
+2. `tar -xzf` extracts it into a folder named `cs-demo-ui-<version>-linux-x64`.
+3. `cd` goes into that folder.
+4. `./install.sh` copies the program to `~/.local/share/cs-demo-ui/app`, adds **cs-demo-ui** to the applications menu, makes it open `.dem` files, and adds the `cs-demo-ui` command to `~/.local/bin`. It installs for your user only, so no `sudo`.
+
+To update, do the same with the new release. To remove it, run `./install.sh --uninstall` in the release's folder (any release's works). Recordings, settings and `progress.csv` stay.
+
 ## Watch a demo
 
-On Windows:
-
-1. Download [`cs-demo-ui-windows-x64.zip`](https://github.com/kauffinger/cs-demo-ui/releases/latest/download/cs-demo-ui-windows-x64.zip), the latest release. Older ones: [releases page](https://github.com/kauffinger/cs-demo-ui/releases).
-2. Right-click the zip, choose **Extract All**, and pick a folder, e.g. `C:\cs-demo-ui`. Keep the files together in that folder.
-3. Start Steam.
-4. Open `cs-demo-ui.exe` and drop your `.dem` file on its window, or click **Open demo…**. Dragging the demo onto `cs-demo-ui.exe` works too.
+1. Start Steam.
+2. Open **cs-demo-ui** from the applications menu and drop your `.dem` file on its window, or click **Open demo…**. Opening a `.dem` file with cs-demo-ui from the file manager works too, and so does `cs-demo-ui match.dem` in a terminal.
 
 CS2 starts the demo with the panel. When CS2 closes, the window removes the panel and shows a summary. Closing the window early only minimizes it.
-
-The first time, Windows may say it "protected your PC", because the files aren't code-signed yet. Click **More info**, then **Run anyway**. To check that your download is the real one: [checking a download](docs/code-signing.md#checking-a-download).
 
 **VAC is off while you watch.** CS2 loads the panel only in `-insecure` mode, so that's how cs-demo-ui starts it. In that mode you can't join VAC-secured servers: to play, close CS2 and start it from Steam.
 
@@ -63,31 +73,7 @@ Move the mouse cursor over the panel (e.g. with CS2's demo controls open) to see
 
 How to use each of these: [the guide](docs/how-to-use.md).
 
-## Linux
-
-cs-demo-ui runs on the native Linux CS2 (Vulkan), with the same panel and window. CS2 demos only.
-
-### Install the release
-
-The release brings everything it needs: no packages to install, on any distribution with glibc 2.31 or newer (Ubuntu 20.04, Debian 11, Fedora 32 and later). In a terminal:
-
-```bash
-curl -LO https://github.com/v-lima95/cs-demo-ui/releases/latest/download/cs-demo-ui-linux-x64.tar.gz
-tar -xzf cs-demo-ui-linux-x64.tar.gz
-cd cs-demo-ui-*-linux-x64
-./install.sh
-```
-
-1. `curl -LO` downloads the latest release into the current folder. `-L` follows GitHub's redirect to the file, `-O` keeps its name.
-2. `tar -xzf` extracts it into a folder named `cs-demo-ui-<version>-linux-x64`.
-3. `cd` goes into that folder.
-4. `./install.sh` copies the program to `~/.local/share/cs-demo-ui/app`, adds **cs-demo-ui** to the applications menu, makes it open `.dem` files, and adds the `cs-demo-ui` command to `~/.local/bin`. It installs for your user only, so no `sudo`.
-
-Then start Steam, open **cs-demo-ui** from the menu, and use it as on Windows ([Watch a demo](#watch-a-demo)). The `.tar.gz` can be deleted; keep the folder to uninstall later.
-
-To update, do the same with the new release. To remove it, run `./install.sh --uninstall` in that folder (any release's works). Recordings, settings and `progress.csv` stay.
-
-### Build it yourself
+## Build it yourself
 
 First the tools to build it, by distribution:
 
@@ -119,23 +105,19 @@ Ubuntu 24.04 and older Debian have no SDL3 package: the build then has no window
 Then:
 
 ```bash
-git clone https://github.com/v-lima95/cs-demo-ui.git
-cd cs-demo-ui
+git clone https://github.com/v-lima95/cs-demo-ui-linux.git
+cd cs-demo-ui-linux
 linux/build.sh --test
 linux/install.sh
 ```
 
-1. `git clone` downloads the code into a `cs-demo-ui` folder, and `cd` goes into it.
+1. `git clone` downloads the code into a `cs-demo-ui-linux` folder, and `cd` goes into it.
 2. `linux/build.sh` builds everything into `out/linux`, fetching the submodules the first time. `--test` also runs the unit tests; leave it out to build faster.
-3. `linux/install.sh` installs that build, as `./install.sh` does above. `linux/install.sh --uninstall` removes it.
+3. `linux/install.sh` installs that build, as `./install.sh` does in [Install](#install). `linux/install.sh --uninstall` removes it.
 
 To update: `git pull`, then `linux/build.sh` and `linux/install.sh` again.
 
-The terminal launcher, logs when no panel shows, and what differs from Windows: [docs/linux.md](docs/linux.md).
-
-## CS:GO demos
-
-Install **Counter-Strike: Global Offensive** (the legacy version) from your Steam library, then open the CS:GO demo in `cs-demo-ui.exe` as above. Windows only. Some features are CS2 only for now: [CS:GO demos](docs/how-to-use.md#csgo-demos).
+The terminal launcher, logs when no panel shows, and how it works on Linux: [docs/linux.md](docs/linux.md).
 
 ## If something goes wrong
 
@@ -145,21 +127,20 @@ The window says what's wrong:
 |---|---|
 | Steam isn't running | Start Steam. The window carries on by itself. |
 | CS2 is already open | Close CS2: cs-demo-ui has to start it. |
-| FACEIT is running (or ESEA) | Close the FACEIT or ESEA client: its anti-cheat blocks the panel. |
-| non-English characters | Move or rename the demo, e.g. to `C:\demos\match.dem`, and open it again. |
-| don't run hud-launcher as administrator | Start it normally, and Steam too. |
+| already playing a demo | Close the game that cs-demo-ui started, then open the next demo. |
 
-- **Windows Smart App Control blocked it:** the files aren't code-signed yet ([the plan](docs/code-signing.md#code-signing-plan)). Until they are, cs-demo-ui doesn't run on a PC with Smart App Control on.
-- **CS2 crashed:** nothing to do. cs-demo-ui cleans up the next time you use it.
-- **No panel after a CS2 update:** the window says when CS2 is newer than this cs-demo-ui was tested on. Check the releases page for a newer one: [Windows](https://github.com/kauffinger/cs-demo-ui/releases), [Linux](https://github.com/v-lima95/cs-demo-ui/releases).
+- **No panel:** where to look: [If no panel shows](docs/linux.md#if-no-panel-shows).
+- **CS2 crashed:** nothing to do. cs-demo-ui cleans up the next time you use it, or right away with **Remove the HUD from CS2** in the window's menu.
+- **No panel after a CS2 update:** the window says when CS2 is newer than this cs-demo-ui was tested on. Check the [releases page](https://github.com/v-lima95/cs-demo-ui-linux/releases) for a newer one.
 
-More answers: [If something goes wrong](docs/how-to-use.md#if-something-goes-wrong), and on Linux [If no panel shows](docs/linux.md#if-no-panel-shows). Still stuck? [Open an issue](https://github.com/kauffinger/cs-demo-ui/issues).
+More answers: [If something goes wrong](docs/how-to-use.md#if-something-goes-wrong) in the full guide.
 
 ## Is it safe?
 
-- cs-demo-ui never asks you to turn off antivirus, add exclusions, run as administrator, open password-protected archives, or sign in to Steam. Something that does isn't this tool. Download it only from the releases page: [Windows](https://github.com/kauffinger/cs-demo-ui/releases), [Linux](https://github.com/v-lima95/cs-demo-ui/releases).
+- cs-demo-ui never asks you to use `sudo`, run anything as root, or sign in to Steam. Something that does isn't this tool. Download it only from the [releases page](https://github.com/v-lima95/cs-demo-ui-linux/releases).
 - None of its files connect to the internet.
 - The panel is in CS2 only while you watch: the launcher adds it when the demo starts and removes it when CS2 closes. [What it leaves on your PC](launcher/README.md#what-it-leaves).
+- Each release lists the SHA-256 of its files and has a GitHub build attestation: [checking a download](docs/linux.md#install).
 
 ## How accurate is it?
 
@@ -171,4 +152,4 @@ Building, tools and releases: [docs/development.md](docs/development.md).
 
 ## Credits and licence
 
-MIT ([LICENSE](LICENSE)). Built on the CS2 plugin of [CS Demo Manager](https://github.com/akiver/cs-demo-manager) by AkiVer (MIT, [plugin/LICENSE](plugin/LICENSE)). Font: Saira Semi Condensed, SIL Open Font License. Everything else inside the download: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). cs-demo-ui isn't made or endorsed by Valve.
+MIT ([LICENSE](LICENSE)). Built on the CS2 plugin of [CS Demo Manager](https://github.com/akiver/cs-demo-manager) by AkiVer (MIT, [plugin/LICENSE](plugin/LICENSE)). A fork of [cs-demo-ui](https://github.com/kauffinger/cs-demo-ui) by Konstantin Auffinger (MIT). Font: Saira Semi Condensed, SIL Open Font License. Everything else inside the download: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). cs-demo-ui isn't made or endorsed by Valve.

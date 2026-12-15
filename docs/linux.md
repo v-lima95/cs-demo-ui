@@ -4,12 +4,12 @@ The panel in the native Linux CS2, on Vulkan. CS2 demos only: the CS:GO plugin a
 
 ## Install
 
-1. Download [`cs-demo-ui-linux-x64.tar.gz`](https://github.com/v-lima95/cs-demo-ui/releases/latest/download/cs-demo-ui-linux-x64.tar.gz), the latest release. Older ones: [releases page](https://github.com/v-lima95/cs-demo-ui/releases).
+1. Download [`cs-demo-ui-linux-x64.tar.gz`](https://github.com/v-lima95/cs-demo-ui-linux/releases/latest/download/cs-demo-ui-linux-x64.tar.gz), the latest release. Older ones: [releases page](https://github.com/v-lima95/cs-demo-ui-linux/releases).
 2. Extract it and run `./install.sh` in its folder.
 
 It installs for your user, no root needed: a menu entry that opens `.dem` files, and the `cs-demo-ui` command in `~/.local/bin`. Any distribution with glibc 2.31 or newer, as CS2's own runtime: nothing else to install. `./install.sh --uninstall` removes it; recordings, settings and `progress.csv` stay. To update, install the new one over it.
 
-`SHA256SUMS.txt` on the release page lists every file's SHA-256, and each file has a GitHub build attestation: `gh attestation verify cs-demo-ui-linux-x64.tar.gz -R v-lima95/cs-demo-ui`.
+`SHA256SUMS.txt` on the release page lists every file's SHA-256, and each file has a GitHub build attestation: `gh attestation verify cs-demo-ui-linux-x64.tar.gz -R v-lima95/cs-demo-ui-linux`.
 
 ## Build it yourself
 
