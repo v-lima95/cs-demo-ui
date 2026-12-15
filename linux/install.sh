@@ -17,7 +17,11 @@ refresh() {
 }
 
 if [ "${1:-}" = --uninstall ]; then
-    [ ! -x "$app/cs-demo-ui" ] || "$app/cs-demo-ui" --restore
+    # Not while the HUD may still be in CS2: nothing would be left to take it out.
+    if [ -x "$app/cs-demo-ui" ] && ! "$app/cs-demo-ui" --restore; then
+        echo "Not removed: the HUD may still be in CS2. Fix what's said above, then run this again." >&2
+        exit 1
+    fi
     rm -rf "$app"
     rm -f "$bin/cs-demo-ui" "$bin/cs-demo-ui-window" "$entry" "$mime"
     refresh

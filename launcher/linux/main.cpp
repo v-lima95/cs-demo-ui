@@ -807,6 +807,11 @@ int Run(const Options& options) {
     std::vector<std::string> steams = SteamFolders(home);
     std::string root = !options.game.empty() ? options.game : config.game;
     if (root.empty() && !FindSteamApp(steams, "730", "Counter-Strike Global Offensive", "game/cs2.sh", &root)) {
+        // Without CS2 there's no HUD to take out of it: linux/install.sh --uninstall relies on that.
+        if (options.mode == Options::Mode::Restore) {
+            SayAs(kEventClean, "Nothing to remove: CS2 isn't installed in any Steam library.");
+            return 0;
+        }
         SayError("CS2 isn't installed in any Steam library. Use --game <CS2 folder>.");
         return 1;
     }

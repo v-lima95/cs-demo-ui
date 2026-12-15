@@ -177,5 +177,31 @@ if [ -x out/linux/cs-demo-ui-window ]; then
     check "the window closes on SIGTERM" $? 0
 fi
 
+# linux/install.sh: --uninstall takes everything away, also with no CS2 installed, but not while CS2 is open.
+# What install.sh adds; the data folder (progress.csv, recent demos) stays.
+installed() {
+    ls -d "$1/.local/share/cs-demo-ui/app" "$1"/.local/bin/cs-demo-ui* "$1/.local/share/applications/cs-demo-ui.desktop" \
+        "$1/.local/share/mime/packages/cs-demo-ui.xml" 2>/dev/null | wc -l
+}
+nocs2=$box/no-cs2
+mkdir -p "$nocs2"
+HOME=$nocs2 "$app/cs-demo-ui" --restore > "$box/out" 2>&1
+check "--restore with no CS2 has nothing to remove" "$?/$(grep -c 'Nothing to remove' "$box/out")" 0/1
+HOME=$nocs2 XDG_DATA_HOME= linux/install.sh > /dev/null 2>&1
+HOME=$nocs2 XDG_DATA_HOME= linux/install.sh --uninstall > "$box/out" 2>&1
+check "--uninstall with no CS2 leaves nothing" "$?/$(installed "$nocs2")" 0/0
+XDG_DATA_HOME= linux/install.sh > /dev/null 2>&1
+open_cs2 30
+open=$!
+sleep 0.5
+XDG_DATA_HOME= linux/install.sh --uninstall > "$box/out" 2>&1
+check "--uninstall waits for CS2 to close" "$?/$(grep -c 'Not removed' "$box/out")/$([ -x "$data/app/cs-demo-ui" ] && echo kept)" \
+    1/1/kept
+kill -KILL $open
+wait $open 2>/dev/null
+sleep 0.3
+XDG_DATA_HOME= linux/install.sh --uninstall > "$box/out" 2>&1
+check "then takes everything away" "$?/$(installed "$HOME")/$(ls "$csgo" | wc -l)" 0/0/2
+
 [ $failures = 0 ] && echo "All checks passed." || echo "$failures checks failed."
 exit $((failures > 0))
