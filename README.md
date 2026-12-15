@@ -16,7 +16,26 @@ Free and open source. **[Download for Linux](https://github.com/v-lima95/cs-demo
 
 ## Install
 
-The release brings everything it needs: no packages to install. In a terminal:
+The release brings its own libraries. It needs only two things from the system.
+
+**glibc 2.31 or newer.** glibc is the system's C library: it comes with the distribution and can't be installed or updated on its own. Check it in a terminal:
+
+```bash
+ldd --version
+```
+
+The first line ends with the version, e.g. `ldd (GNU libc) 2.39`. Ubuntu 20.04, Debian 11, Fedora 32, openSUSE Leap 15.3 and later have 2.31 or newer, and Arch-based distributions always do. If yours is older, upgrade the distribution.
+
+**curl**, to download the release. Most distributions have it; if `curl --version` says the command isn't found:
+
+```bash
+sudo apt install curl        # Debian, Ubuntu, Linux Mint, Pop!_OS
+sudo dnf install curl        # Fedora
+sudo pacman -S curl          # Arch, CachyOS, Manjaro
+sudo zypper install curl     # openSUSE
+```
+
+Then, in a terminal:
 
 ```bash
 curl -LO https://github.com/v-lima95/cs-demo-ui-linux/releases/latest/download/cs-demo-ui-linux-x64.tar.gz
@@ -128,18 +147,19 @@ The window says what's wrong:
 | Steam isn't running | Start Steam. The window carries on by itself. |
 | CS2 is already open | Close CS2: cs-demo-ui has to start it. |
 | already playing a demo | Close the game that cs-demo-ui started, then open the next demo. |
+| CS Demo Manager's plugin is still in CS2 | Close CS2 from CS Demo Manager so it removes its plugin, then try again. |
 
-- **No panel:** where to look: [If no panel shows](docs/linux.md#if-no-panel-shows).
-- **CS2 crashed:** nothing to do. cs-demo-ui cleans up the next time you use it, or right away with **Remove the HUD from CS2** in the window's menu.
-- **No panel after a CS2 update:** the window says when CS2 is newer than this cs-demo-ui was tested on. Check the [releases page](https://github.com/v-lima95/cs-demo-ui-linux/releases) for a newer one.
-
-More answers: [If something goes wrong](docs/how-to-use.md#if-something-goes-wrong) in the full guide.
+- **No panel:** the panel shows only while the camera is on a player. Otherwise check that `csdm_buttons_overlay` isn't `false` in `game/csgo/cfg/csdm_settings.json`, then the logs: [If no panel shows](docs/linux.md#if-no-panel-shows).
+- **CS2 crashes right after loading a demo:** some recordings, FACEIT's among them, have a fault CS2 crashes on, with or without the panel. cs-demo-ui plays a fixed copy and says so; it's deleted when CS2 closes.
+- **CS2 crashed, or cs-demo-ui was ended early:** it removes the panel at its next start, or right away with **Remove the HUD from CS2** in the window's ⋯ menu (`cs-demo-ui --restore` in a terminal).
+- **The panel couldn't be removed:** the window says why and offers **Try removing again**. **Copy log** puts its lines on the clipboard for a bug report.
+- **No panel after a CS2 update:** a CS2 update can need a new cs-demo-ui. Check the [releases page](https://github.com/v-lima95/cs-demo-ui-linux/releases).
 
 ## Is it safe?
 
 - cs-demo-ui never asks you to use `sudo`, run anything as root, or sign in to Steam. Something that does isn't this tool. Download it only from the [releases page](https://github.com/v-lima95/cs-demo-ui-linux/releases).
 - None of its files connect to the internet.
-- The panel is in CS2 only while you watch: the launcher adds it when the demo starts and removes it when CS2 closes. [What it leaves on your PC](launcher/README.md#what-it-leaves).
+- The panel is in CS2 only while you watch: the launcher adds it when the demo starts and removes it when CS2 closes. [What it leaves on your PC](docs/linux.md#what-it-leaves).
 - Each release lists the SHA-256 of its files and has a GitHub build attestation: [checking a download](docs/linux.md#install).
 
 ## How accurate is it?
@@ -148,7 +168,7 @@ The panel's numbers are checked tick by tick against a separate demo parser, on 
 
 ## For developers
 
-Building, tools and releases: [docs/development.md](docs/development.md).
+Building and checking it on Linux: [docs/linux.md](docs/linux.md#build-it-yourself). Releases, and the project's tools: [docs/development.md](docs/development.md) (its build steps are for Windows).
 
 ## Credits and licence
 
