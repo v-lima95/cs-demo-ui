@@ -101,18 +101,42 @@ check "a demo with accents plays through a link" "$(sed -n 6p "$SEEN")" PBDEMS2
 check "gameinfo.gi has one line meanwhile" "$(sed -n 7p "$SEEN")" 1
 check "the plugin and the layer are there" "$(grep -cE '^lib(server|cs_demo_ui_vulkan_layer)\.so$' "$SEEN")" 2
 check "says the HUD runs" "$(grep -c 'The HUD is running in CS2' "$box/out")" 1
-check "says the demo is read" "$(grep -c 'The whole demo is read' "$box/out")" 1
+check "says the demo is read" "$(grep -c 'Read the whole demo in' "$box/out")" 1
 check "gameinfo.gi is as before" "$(cmp "$csgo/gameinfo.gi" "$box/gameinfo.before" && echo same)" same
 check "nothing is left in the game" "$(ls "$csgo" | tr '\n' ' ')" "gameinfo.gi steam.inf "
 check "nor the link" "$(ls "$data/playable")" ""
 
+# For cs-demo-ui-window: --events tags every line, and stdin takes stop.
+play --events > "$box/out" 2>&1
+check "--events: a session ends well" $? 0
+check "--events: every line is tagged" "$(grep -cv $'\t' "$box/out")" 0
+check "--events: the session's steps" \
+    "$(for kind in installed running hud closed clean; do grep -c "^$kind"$'\t' "$box/out"; done | tr '\n' ' ')" \
+    "1 1 1 1 1 "
+check "--events: the whole demo" "$(grep -cE '^history-(reading|ready)'$'\t' "$box/out")" 1
+# A CS2 left open: --wait waits for it, and stop ends the wait.
+open_cs2() { (cd "$bin" && PLAY_SECONDS=$1 SEEN=$box/seen-open exec "$bin/cs2") > /dev/null 2>&1 & }
+open_cs2 2
+sleep 0.5
+play --events --wait > "$box/out" 2>&1
+check "--wait waits for CS2 to close" "$?/$(grep -c '^wait'$'\t' "$box/out")/$(grep -c '^running' "$box/out")" 0/1/1
+open_cs2 30
+open=$!
+sleep 0.5
+(sleep 1; echo stop) | play --events --wait > "$box/out" 2>&1
+check "stop ends the wait" "$?/$(grep -c 'Stopped before CS2 started' "$box/out")" 1/1
+kill -KILL $open
+wait $open 2>/dev/null
+sleep 0.3
+
 # Ctrl+C closes the game and still cleans up.
 PLAY_SECONDS=50 play > "$box/out" 2>&1 &
+session=$!
 sleep 3
 play > "$box/out2" 2>&1
-check "a second start is refused" "$?/$(grep -c 'already running' "$box/out2")" 1/1
+check "a second start is refused" "$?/$(grep -c 'already playing a demo' "$box/out2")" 1/1
 pkill -INT -f "^$app/cs-demo-ui"
-wait %2
+wait $session
 check "stops on Ctrl+C" "$(grep -c 'Closing CS2' "$box/out")/$(pgrep -fc "^$bin/cs2")" 1/0
 check "and cleans up" "$(cmp "$csgo/gameinfo.gi" "$box/gameinfo.before" && ls "$csgo" | wc -l)" 2
 
@@ -126,6 +150,32 @@ pkill -KILL -f "^$bin/cs2"
 sleep 0.3
 "$app/cs-demo-ui" --restore > "$box/out2" 2>&1
 check "--restore after a crash" "$?/$(cmp "$csgo/gameinfo.gi" "$box/gameinfo.before" && ls "$csgo" | wc -l)" 0/2
+
+# The window, when it's built: a session from start to end with no screen, on SDL's offscreen driver. It writes what
+# it drew to HUD_DEV_WINDOW_DUMP, phase in the first line, and its last frame to out/linux-check-window.bmp.
+if [ -x out/linux/cs-demo-ui-window ]; then
+    cp out/linux/cs-demo-ui-window "$app/"
+    dump=$box/window-dump.txt
+    window() {
+        SDL_VIDEO_DRIVER=offscreen HUD_DEV_WINDOW_DUMP=$dump HUD_DEV_WINDOW_PICTURE=$PWD/out/linux-check-window.bmp \
+            timeout 60 "$app/cs-demo-ui-window" "$@"
+    }
+    phase() { head -1 "$dump" 2>/dev/null | cut -f4; }
+    PLAY_SECONDS=3 window "$demos/partida é.dem" > "$box/window-out" 2>&1 &
+    shown=$!
+    for _ in $(seq 100); do [ "$(phase)" = busy ] && break; sleep 0.1; done
+    window "$demos/partida é.dem" > /dev/null 2>&1
+    check "a second window hands its demo to the first" "$?/$(pgrep -fc "^$app/cs-demo-ui-window")" 0/1
+    for _ in $(seq 150); do [ "$(phase)" = done ] && break; sleep 0.1; done
+    check "the window plays a demo to the end" \
+        "$(phase)/$(grep -c $'^row-done\t.*CS2 is back to normal' "$dump")" done/1
+    check "and keeps the second demo for later" "$(grep -c 'One demo at a time' "$dump")" 1
+    check "the game is clean after the window's session" \
+        "$(cmp "$csgo/gameinfo.gi" "$box/gameinfo.before" && ls "$csgo" | wc -l)" 2
+    pkill -TERM -f "^$app/cs-demo-ui-window"
+    wait $shown
+    check "the window closes on SIGTERM" $? 0
+fi
 
 [ $failures = 0 ] && echo "All checks passed." || echo "$failures checks failed."
 exit $((failures > 0))

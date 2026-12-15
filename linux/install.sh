@@ -19,7 +19,7 @@ refresh() {
 if [ "${1:-}" = --uninstall ]; then
     [ ! -x "$app/cs-demo-ui" ] || "$app/cs-demo-ui" --restore
     rm -rf "$app"
-    rm -f "$bin/cs-demo-ui" "$entry" "$mime"
+    rm -f "$bin/cs-demo-ui" "$bin/cs-demo-ui-window" "$entry" "$mime"
     refresh
     echo "Removed."
     exit 0
@@ -33,23 +33,36 @@ if [ ! -e "$files/libserver.so" ] || [ ! -e "$files/cs-demo-ui" ]; then
     exit 1
 fi
 mkdir -p "$app" "$bin" "$share/applications" "$share/mime/packages"
-for name in cs-demo-ui libserver.so libcs_demo_ui_vulkan_layer.so cs_demo_ui_layer.json.in hud-history; do
+for name in cs-demo-ui cs-demo-ui-window libserver.so libcs_demo_ui_vulkan_layer.so cs_demo_ui_layer.json.in \
+    hud-history; do
     rm -f "$app/$name"
     [ ! -e "$files/$name" ] || cp "$files/$name" "$app/$name"
 done
 chmod +x "$app/cs-demo-ui"
 [ ! -e "$app/hud-history" ] || chmod +x "$app/hud-history"
 ln -sf "$app/cs-demo-ui" "$bin/cs-demo-ui"
+# The menu entry opens the window, or without one (no SDL3 at build time) the launcher in a terminal.
+if [ -e "$app/cs-demo-ui-window" ]; then
+    chmod +x "$app/cs-demo-ui-window"
+    ln -sf "$app/cs-demo-ui-window" "$bin/cs-demo-ui-window"
+    exec_line="\"$app/cs-demo-ui-window\" %F"
+    terminal=false
+else
+    rm -f "$bin/cs-demo-ui-window"
+    exec_line="\"$app/cs-demo-ui\" --pause %f"
+    terminal=true
+fi
 cat > "$entry" <<EOF
 [Desktop Entry]
 Type=Application
 Name=cs-demo-ui
 Comment=Play a CS2 demo with the counter-strafe panel
-Exec="$app/cs-demo-ui" --pause %f
-Terminal=true
+Exec=$exec_line
+Terminal=$terminal
 Icon=applications-games
 Categories=Game;
 MimeType=application/x-cs2-demo;
+StartupWMClass=cs-demo-ui
 EOF
 cat > "$mime" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -62,7 +75,11 @@ cat > "$mime" <<'EOF'
 </mime-info>
 EOF
 refresh
-echo "Installed. Run cs-demo-ui match.dem, or open a .dem file with cs-demo-ui."
+if [ -e "$app/cs-demo-ui-window" ]; then
+    echo "Installed. Open cs-demo-ui from the menu, open a .dem file with it, or run cs-demo-ui match.dem."
+else
+    echo "Installed. Run cs-demo-ui match.dem, or open a .dem file with cs-demo-ui."
+fi
 case ":$PATH:" in
     *":$bin:"*) ;;
     *) echo "$bin isn't in your PATH: use $bin/cs-demo-ui, or the menu entry." ;;

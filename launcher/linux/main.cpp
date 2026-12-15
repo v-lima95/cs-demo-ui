@@ -1,6 +1,7 @@
 // cs-demo-ui on Linux: plays a CS2 demo with the HUD, then takes the HUD out of the game. docs/linux.md.
 
 #include <fcntl.h>
+#include <pthread.h>
 #include <signal.h>
 #include <sys/file.h>
 #include <sys/resource.h>
@@ -17,11 +18,13 @@
 #include <ctime>
 #include <filesystem>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "command_line.h"
 #include "config.h"
 #include "demo_kind.h"
+#include "events.h"
 #include "game.h"
 #include "history_cache.h"
 #include "hud_contract.h"
@@ -37,14 +40,54 @@ namespace fs = std::filesystem;
 namespace {
 
 volatile sig_atomic_t g_isStopRequested = 0;
+// --events: for cs-demo-ui-window, each line tagged with its kind (events.h), and "stop" on stdin.
+bool g_isEvents = false;
+pthread_t g_mainThread;
 
 constexpr size_t kHistoryFilesKept = 5;
 constexpr int kNoRepairCode = 3;
 constexpr const char* kCheckedCs2Version = "1.42.0.1";  // launcher/src/main.cpp's
 
-void SayLine(const std::string& text) {
-    printf("%s\n", text.c_str());
+void SayAs(const char* kind, const std::string& text) {
+    if (g_isEvents) {
+        printf("%s", EventLines(kind, text).c_str());
+    } else {
+        printf("%s\n", text.c_str());
+    }
     fflush(stdout);
+}
+
+void SayLine(const std::string& text) { SayAs(kEventStep, text); }
+
+void SayError(const std::string& text) { SayAs(kEventRefused, "Error: " + text); }
+
+// Where the two launchers do the same, the lines are the Windows one's (launcher/src/main.cpp), so the window reads
+// alike on both.
+constexpr const char* kNoWholeDemo = "No steps or summary this time, and the graph starts empty after a seek.";
+
+std::string StartingLine(const std::vector<std::string>& extra) {
+    std::string line = "Starting CS2";
+    for (size_t i = 0; i < extra.size(); i++) {
+        line += (i == 0 ? " with " : " ") + extra[i];
+    }
+    return line + ".";
+}
+
+// Commands from cs-demo-ui-window. A closed stdin changes nothing: the session still ends when CS2 closes.
+void ReadCommands() {
+    std::string line;
+    char c = 0;
+    while (read(0, &c, 1) == 1) {
+        if (c != '\n') {
+            line += c;
+            continue;
+        }
+        if (line == kCommandStop) {
+            // Wakes the main thread from its wait, as Ctrl+C does.
+            pthread_kill(g_mainThread, SIGINT);
+        }
+        line.clear();
+    }
 }
 
 constexpr char kUsage[] =
@@ -57,6 +100,8 @@ constexpr char kUsage[] =
     "  --game <folder>           CS2's folder, the one that holds game/cs2.sh. Default: the one Steam installed.\n"
     "  --player <who>            Who the camera follows: auto (your Steam account, the default), off or a SteamID64.\n"
     "  --pause                   Wait for Enter before closing, for a terminal that closes with the program.\n"
+    "  --wait                    Wait for Steam to start or CS2 to close instead of refusing.\n"
+    "  --events                  For cs-demo-ui-window: each line tagged with its kind; stdin takes stop.\n"
     "\n"
     "Without a demo, a file dialog opens (kdialog or zenity). \"game\", \"player\" and \"recordings\" can also be set\n"
     "in ~/.config/cs-demo-ui/cs-demo-ui.ini, one \"name = value\" per line.";
@@ -68,6 +113,8 @@ struct Options {
     std::string player;
     bool hasPlayer = false;
     bool pause = false;
+    bool wait = false;
+    bool events = false;
     std::vector<std::string> extra;
     std::string error;
 };
@@ -88,6 +135,10 @@ Options ParseOptions(int argc, char** argv) {
             options.mode = Options::Mode::Settings;
         } else if (argument == "--pause") {
             options.pause = true;
+        } else if (argument == "--wait") {
+            options.wait = true;
+        } else if (argument == "--events") {
+            options.events = true;
         } else if ((argument == "--game" || argument == "--player") && i + 1 < argc) {
             options.hasPlayer = options.hasPlayer || argument == "--player";
             (argument == "--game" ? options.game : options.player) = argv[++i];
@@ -199,7 +250,7 @@ std::string PickDemo() {
 }
 
 struct Folders {
-    std::string data;        // ~/.local/share/cs-demo-ui
+    std::string data;  // ~/.local/share/cs-demo-ui
     std::string recordings;
 };
 
@@ -218,18 +269,19 @@ uint64_t SizeOf(const std::string& path) {
 struct History {
     std::string file;
     pid_t reader = 0;
+    time_t started = 0;
 };
 
 History StartHistory(const std::string& demo, const std::string& reader, const std::string& data) {
     History history;
     if (!IsFile(reader)) {
-        SayLine("hud-history isn't built: no steps or summary, and the graph starts empty after a seek.");
+        SayAs(kEventHistoryOff, std::string("hud-history is missing next to cs-demo-ui. ") + kNoWholeDemo);
         return history;
     }
     std::string cache = data + "/history";
     std::string error;
     if (!CreateFolderTree(Widen(cache), &error)) {
-        SayLine("Couldn't read the whole demo: " + error);
+        SayAs(kEventHistoryOff, "Couldn't read the whole demo (" + error + "). " + kNoWholeDemo);
         return history;
     }
     // A rebuilt reader writes its own files.
@@ -246,7 +298,8 @@ History StartHistory(const std::string& demo, const std::string& reader, const s
     }
     history.file = cache + "/" + Narrow(name);
     if (IsFile(history.file)) {
-        SayLine("The whole demo was read before: after a seek, the graph shows the seconds before it.");
+        SayAs(kEventHistoryReady,
+              "The whole demo was read before: after a seek, the graph shows the seconds before it.");
         return history;
     }
     Spawn spawn;
@@ -256,8 +309,11 @@ History StartHistory(const std::string& demo, const std::string& reader, const s
     spawn.ownGroup = true;
     history.reader = Start(spawn);
     if (history.reader < 0) {
-        history = History();
+        SayAs(kEventHistoryOff, std::string("Couldn't read the whole demo (hud-history can't start). ") + kNoWholeDemo);
+        return History();
     }
+    history.started = time(nullptr);
+    SayAs(kEventHistoryReading, "Reading the whole demo while CS2 starts.");
     return history;
 }
 
@@ -270,10 +326,13 @@ void PollHistory(History* history) {
         return;
     }
     history->reader = 0;
-    SayLine(code == 0 && IsFile(history->file)
-                ? "The whole demo is read: after a seek, the graph shows the seconds before it."
-                : "Couldn't read the whole demo. No steps or summary this time, and the graph starts empty after a "
-                  "seek.");
+    if (code == 0 && IsFile(history->file)) {
+        long long seconds = (long long)(time(nullptr) - history->started);
+        SayAs(kEventHistoryReady, "Read the whole demo in " + std::to_string(seconds) +
+                                      " s: after a seek, the graph shows the seconds before it.");
+    } else {
+        SayAs(kEventHistoryOff, std::string("Couldn't read the whole demo. ") + kNoWholeDemo);
+    }
 }
 
 void StopHistory(History* history) {
@@ -327,7 +386,10 @@ bool MakePlayable(const std::string& demo, const std::string& reader, const std:
         spawn.output = data + "/repair.log";
         spawn.ownGroup = true;
         pid_t child = Start(spawn);
-        int code = child > 0 ? ExitCodeOf(child, true) : 1;
+        if (child < 0) {
+            SayAs(kEventWarning, std::string("Couldn't check whether this demo crashes CS2: ") + strerror(errno));
+        }
+        int code = child > 0 ? ExitCodeOf(child, true) : kNoRepairCode;
         if (code < 0) {
             kill(child, SIGKILL);
             waitpid(child, nullptr, 0);
@@ -335,12 +397,13 @@ bool MakePlayable(const std::string& demo, const std::string& reader, const std:
             return true;
         }
         if (code == 0 && IsFile(copy)) {
-            SayLine("This demo would crash CS2 (a fault in some recordings, FACEIT's among them), so CS2 plays a fixed "
-                    "copy. It's deleted when CS2 closes.");
+            SayAs(kEventWarning,
+                  "This demo would crash CS2 (a fault in some recordings, FACEIT's among them), so CS2 plays a fixed "
+                  "copy. It's deleted when CS2 closes.");
             playable->path = copy;
             playable->isOurs = true;
         } else if (code != kNoRepairCode) {
-            SayLine("Couldn't check whether this demo crashes CS2, see " + spawn.output + ".");
+            SayAs(kEventWarning, "CS2 may crash right after loading this demo: a fixed copy couldn't be made.");
         }
     }
     if (!playable->isOurs && !IsPlain(demo)) {
@@ -369,11 +432,15 @@ std::string RecordingsFolder(const std::string& configured, const std::string& h
 
 int Restore(const LinuxGame& game, const std::string& recordings) {
     std::string error;
-    if (!RemoveLinuxSession(game, recordings, SayLine, &error)) {
-        SayLine("The HUD couldn't be removed: " + error + "\nClose CS2, then run: cs-demo-ui --restore");
+    Say saved = [](const std::string& text) { SayAs(kEventRecordings, text); };
+    if (!RemoveLinuxSession(game, recordings, saved, &error)) {
+        SayAs(kEventNotClean, "The HUD couldn't be removed: " + error);
+        if (!g_isEvents) {
+            SayLine("Close CS2, then run: cs-demo-ui --restore");
+        }
         return 2;
     }
-    SayLine("CS2 is back to normal.");
+    SayAs(kEventClean, "CS2 is back to normal.");
     return 0;
 }
 
@@ -397,7 +464,7 @@ class LogTail {
             offset_ += (off_t)read;
             std::string text(buffer, read);
             for (const EventLine& line : watch_.Feed(text)) {
-                SayLine(line.text);
+                SayAs(line.kind.c_str(), line.text);
             }
             NoteOverlay(text);
         }
@@ -411,8 +478,9 @@ class LogTail {
         if (!hasSaidNoLayer_ && (recent_.find("the Vulkan layer isn't loaded in the game") != std::string::npos ||
                                  recent_.find("the Vulkan layer is from another build") != std::string::npos)) {
             hasSaidNoLayer_ = true;
-            SayLine("The HUD runs but CS2 didn't load its Vulkan layer, so no panel shows. docs/linux.md says what to "
-                    "send.");
+            SayAs(kEventWarning,
+                  "The HUD runs but CS2 didn't load its Vulkan layer, so no panel shows. docs/linux.md says what to "
+                  "send.");
         }
         recent_.erase(0, recent_.size() > 256 ? recent_.size() - 256 : 0);
     }
@@ -428,57 +496,81 @@ class LogTail {
 void SaySummary(const std::string& historyFile, const FollowChoice& follow, const std::string& demo,
                 const std::string& data) {
     uint64_t steamId = follow.steamId;
-    if (steamId == 0 || historyFile.empty() || !IsFile(historyFile)) {
+    if (steamId == 0 || historyFile.empty()) {
         return;
     }
+    std::string name = follow.isYou ? "" : "player " + std::to_string(steamId);
     HudHistoryFile file;
     std::string error;
-    if (!file.Open(historyFile.c_str(), &error)) {
+    if (!IsFile(historyFile) || !file.Open(historyFile.c_str(), &error)) {
+        SayLine("No summary of " + SummaryOwner(name) + " shots: the whole demo wasn't read.");
         return;
     }
     int row = file.FindPlayer(steamId, 0);
+    if (row < 0) {
+        return;
+    }
+    if (!follow.isYou && !file.PlayerName(row).empty()) {
+        name = file.PlayerName(row);
+    }
     std::vector<HudIndexedBurst> bursts;
     bool hasReliableSpeeds = false;
-    if (row < 0 || !HudIndexBursts(file, row, &bursts, &hasReliableSpeeds)) {
+    if (!HudIndexBursts(file, row, &bursts, &hasReliableSpeeds)) {
+        SayLine("No summary of " + SummaryOwner(name) + " shots: the whole demo wasn't read.");
         return;
     }
     if (!hasReliableSpeeds) {
         SayLine("Score unavailable. This demo lacks reliable movement data.");
         return;
     }
-    std::string name = follow.isYou ? "" : file.PlayerName(row).empty() ? "player " + std::to_string(steamId)
-                                                                        : file.PlayerName(row);
     DemoSummary summary = SummarizeBursts(bursts, file.TickInterval());
+    if (summary.firstShots > 0 && summary.JudgedShots() == 0) {
+        SayLine("Score unavailable. No first shots could be judged.");
+        return;
+    }
     std::vector<std::string> lines = FormatSummary(summary, name);
     if (lines.empty()) {
-        SayLine("No first shots to judge in this demo.");
+        SayLine(follow.isYou ? std::string("No first shots of yours in this demo's match.")
+                             : "No first shots of " + name + " in this demo's match.");
         return;
     }
     SayLine("");
     for (const std::string& line : lines) {
-        SayLine(line);
+        SayAs(kEventSummary, line);
     }
     std::string practise = PractiseLine(summary, name);
     if (!practise.empty()) {
-        SayLine("  " + practise);
+        SayAs(kEventPractise, "  " + practise);
+    }
+    if (g_isEvents) {
+        SayAs(kEventBreakdown, SummaryBreakdown(summary));
     }
 
     std::string progress = data + "/progress.csv";
     std::string demoName = fs::path(demo).filename().string();
-    std::string text, ignored;
+    std::string text;
     if (IsFile(progress) && !ReadFile(progress, &text, &error)) {
         SayLine("  Not added to " + progress + ": " + error);
+        if (g_isEvents) {
+            SayAs(kEventScore, ScoreText(summary, PooledProgress(), name));
+        }
         return;
     }
-    std::string pooled = PooledLine(PoolProgress(text, steamId, demoName, kPooledDemos), name);
-    if (!pooled.empty()) {
-        SayLine("  " + pooled);
+    PooledProgress pooled = PoolProgress(text, steamId, demoName, kPooledDemos);
+    std::string pooledLine = PooledLine(pooled, name);
+    if (!pooledLine.empty()) {
+        SayAs(kEventPooled, "  " + pooledLine);
+    }
+    if (g_isEvents) {
+        SayAs(kEventScore, ScoreText(summary, pooled, name));
     }
     char today[16];
     time_t now = time(nullptr);
     strftime(today, sizeof(today), "%Y-%m-%d", localtime(&now));
     text = ProgressCsvWith(text, ProgressCsvRow(today, demoName, file.MapName(), steamId, summary), steamId, demoName);
-    if (!WriteFileAtomic(Widen(progress), Widen(progress + ".tmp"), text, &error)) {
+    if (WriteFileAtomic(Widen(progress), Widen(progress + ".tmp"), text, &error)) {
+        SayLine("  Added to " + progress + ".");
+    } else {
         SayLine("  Couldn't add it to " + progress + ": " + error);
     }
 }
@@ -512,23 +604,41 @@ std::string SharedFolders(const std::string& home, const std::vector<std::string
     return shared;
 }
 
+// With --wait, as the Windows launcher's WaitWhileBlocked: false when stopped meanwhile.
+template <typename IsBlocked>
+bool WaitWhile(const IsBlocked& isBlocked, const std::string& reason) {
+    SayAs(kEventWait, reason);
+    while (!g_isStopRequested && isBlocked()) {
+        usleep(500 * 1000);
+    }
+    if (g_isStopRequested) {
+        SayLine("Stopped before CS2 started.");
+        return false;
+    }
+    return true;
+}
+
 int Play(const Options& options, const LauncherConfig& config, const LinuxGame& game,
          const std::vector<std::string>& steams, const Folders& folders, const std::string& home) {
     FollowSetting setting;
     std::string error;
     if (!ParseFollow(options.hasPlayer ? options.player : config.player, &setting, &error)) {
-        SayLine("Error: the player " + error + ".");
+        SayError("the player " + error + ".");
         return 1;
     }
     std::string demo = options.demo.empty() ? PickDemo() : options.demo;
     if (demo.empty()) {
-        SayLine(kUsage);
+        if (g_isEvents) {
+            SayError("no demo given.");
+        } else {
+            SayLine(kUsage);
+        }
         return 1;
     }
     std::error_code code;
     fs::path real = fs::canonical(demo, code);
     if (code || !IsFile(real.string())) {
-        SayLine("Error: demo not found: " + demo);
+        SayError("demo not found: " + demo);
         return 1;
     }
     demo = real.string();
@@ -540,20 +650,24 @@ int Play(const Options& options, const LauncherConfig& config, const LinuxGame& 
     }
     DemoGame kind = DemoGameOf(header);
     if (kind != DemoGame::Cs2) {
-        SayLine(kind == DemoGame::Csgo ? "Error: this is a CS:GO demo. On Linux only CS2 demos play with the HUD."
-                                       : "Error: not a CS2 demo: " + demo);
+        SayError(kind == DemoGame::Csgo ? "this is a CS:GO demo. On Linux only CS2 demos play with the HUD."
+                                        : "not a CS2 demo: " + demo);
         return 1;
     }
     if (!IsSteamRunning()) {
-        SayLine("Error: Steam isn't running. Start Steam first.");
-        return 1;
+        if (!options.wait) {
+            SayAs(kEventRefused, "Not starting: Steam isn't running. Start Steam first.");
+            return 1;
+        }
+        if (!WaitWhile([] { return !IsSteamRunning(); }, "Steam isn't running. Start Steam first.")) {
+            return 1;
+        }
     }
     std::string runtime;
     if (!FindSteamApp(steams, "1628350", "SteamLinuxRuntime_sniper", "_v2-entry-point", &runtime)) {
         std::string beside = fs::path(game.root).parent_path().string() + "/SteamLinuxRuntime_sniper";
         if (!IsFile(beside + "/_v2-entry-point")) {
-            SayLine("Error: Steam Linux Runtime 3.0 (sniper) isn't installed. Start CS2 from Steam once: Steam "
-                    "installs it.");
+            SayError("Steam Linux Runtime 3.0 (sniper) isn't installed. Start CS2 from Steam once: Steam installs it.");
             return 1;
         }
         runtime = beside;
@@ -561,14 +675,15 @@ int Play(const Options& options, const LauncherConfig& config, const LinuxGame& 
 
     std::string steamInf, ignored;
     if (ReadFile(game.steamInf, &steamInf, &ignored)) {
-        std::string line = Cs2VersionLine(Cs2PatchVersion(steamInf), kCheckedCs2Version);
+        std::string version = Cs2PatchVersion(steamInf);
+        std::string line = Cs2VersionLine(version, kCheckedCs2Version);
         if (!line.empty()) {
-            SayLine(line);
+            SayAs(CompareVersions(version, kCheckedCs2Version) > 0 ? kEventWarning : kEventStep, line);
         }
     }
     FollowChoice follow =
         ChooseFollowPlayer(setting, options.hasPlayer ? "--player" : "cs-demo-ui.ini", SignedInAccount(steams));
-    if (follow.steamId != 0) {
+    if (follow.steamId != 0 && !g_isEvents) {
         SayLine("The camera follows " + follow.how + " when " + (follow.isYou ? "you're" : "they're") +
                 " in the demo.");
     }
@@ -577,10 +692,11 @@ int Play(const Options& options, const LauncherConfig& config, const LinuxGame& 
     std::string reader = program + "/hud-history";
     Playable playable;
     if (!MakePlayable(demo, reader, folders.data, &playable, &error)) {
-        SayLine("Error: " + error);
+        SayError(error);
         return 1;
     }
     if (g_isStopRequested) {
+        SayLine("Stopped before CS2 started.");
         return 1;
     }
 
@@ -589,17 +705,18 @@ int Play(const Options& options, const LauncherConfig& config, const LinuxGame& 
     size_t length = strftime(id, sizeof(id), "%Y%m%d-%H%M%S", localtime(&now));
     snprintf(id + length, sizeof(id) - length, "-%d", (int)getpid());
     if (!InstallLinuxSession(game, program, id, &error)) {
-        SayLine("Error: " + error);
+        SayError(error);
         return std::max(Restore(game, folders.recordings), 1);
     }
+    SayAs(kEventInstalled, "Added the HUD until the game closes.");
     unlink(game.log.c_str());
     unlink(game.layerLog.c_str());
 
     History history = StartHistory(demo, reader, folders.data);
 
     Spawn spawn;
-    spawn.arguments = {runtime + "/_v2-entry-point", "--verb=waitforexitandrun", "--", game.script, "-insecure",
-                       "-novid"};
+    spawn.arguments = {
+        runtime + "/_v2-entry-point", "--verb=waitforexitandrun", "--", game.script, "-insecure", "-novid"};
     std::vector<std::wstring> extra;
     for (const std::string& argument : options.extra) {
         extra.push_back(Widen(argument));
@@ -624,8 +741,11 @@ int Play(const Options& options, const LauncherConfig& config, const LinuxGame& 
     spawn.output = folders.data + "/game.log";
     spawn.ownGroup = true;
 
-    SayLine("Starting CS2 with the HUD. Ctrl+C here closes it.");
+    SayLine(StartingLine(options.extra));
     pid_t child = g_isStopRequested ? -1 : Start(spawn);
+    if (child > 0) {
+        SayAs(kEventRunning, std::string("CS2 is running.") + (g_isEvents ? "" : " Ctrl+C here closes it."));
+    }
     LogTail tail(game.log);
     int gameCode = -1;
     while (child > 0 && !g_isStopRequested) {
@@ -646,10 +766,11 @@ int Play(const Options& options, const LauncherConfig& config, const LinuxGame& 
     tail.Poll();
     bool hasPlayed = IsFile(game.log);
     StopHistory(&history);
+    SayAs(kEventClosed, g_isStopRequested ? "Removing the HUD." : "CS2 closed. Removing the HUD.");
     int result = Restore(game, folders.recordings);
     if (!hasPlayed && !g_isStopRequested) {
-        SayLine("CS2 closed before the HUD was loaded (code " + std::to_string(gameCode) + "). What it printed: " +
-                spawn.output);
+        SayError("CS2 closed before the HUD was loaded (code " + std::to_string(gameCode) +
+                 "). What it printed: " + spawn.output);
         return std::max(result, 1);
     }
     SaySummary(history.file, follow, demo, folders.data);
@@ -662,11 +783,11 @@ int Run(const Options& options) {
         return 0;
     }
     if (!options.error.empty()) {
-        SayLine("Error: " + options.error + ". cs-demo-ui --help lists the options.");
+        SayError(options.error + ". cs-demo-ui --help lists the options.");
         return 1;
     }
     if (geteuid() == 0) {
-        SayLine("Error: don't run cs-demo-ui as root.");
+        SayError("don't run cs-demo-ui as root.");
         return 1;
     }
     std::string home = Env("HOME");
@@ -674,7 +795,7 @@ int Run(const Options& options) {
     folders.data = Narrow(HudDataFolder());
     std::string error;
     if (home.empty() || !CreateFolderTree(Widen(folders.data), &error)) {
-        SayLine("Error: " + (error.empty() ? std::string("HOME isn't set") : error));
+        SayError(error.empty() ? std::string("HOME isn't set") : error);
         return 1;
     }
     std::string configText, ignored;
@@ -685,14 +806,13 @@ int Run(const Options& options) {
 
     std::vector<std::string> steams = SteamFolders(home);
     std::string root = !options.game.empty() ? options.game : config.game;
-    if (root.empty() &&
-        !FindSteamApp(steams, "730", "Counter-Strike Global Offensive", "game/cs2.sh", &root)) {
-        SayLine("Error: CS2 isn't installed in any Steam library. Use --game <CS2 folder>.");
+    if (root.empty() && !FindSteamApp(steams, "730", "Counter-Strike Global Offensive", "game/cs2.sh", &root)) {
+        SayError("CS2 isn't installed in any Steam library. Use --game <CS2 folder>.");
         return 1;
     }
     LinuxGame game = MakeLinuxGame(root);
     if (!IsFile(game.script)) {
-        SayLine("Error: no game/cs2.sh in " + game.root);
+        SayError("no game/cs2.sh in " + game.root);
         return 1;
     }
     if (options.mode == Options::Mode::Settings) {
@@ -704,27 +824,38 @@ int Run(const Options& options) {
     // Released by the kernel when this process ends, however it ends.
     int lock = open((folders.data + "/session.lock").c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
     if (lock >= 0 && flock(lock, LOCK_EX | LOCK_NB) != 0) {
-        SayLine("Error: cs-demo-ui is already running.");
+        SayError("cs-demo-ui is already playing a demo. Close that game first.");
         return 1;
     }
     if (!RunningCs2(game).empty()) {
-        SayLine("Error: CS2 is already open. Close it first: cs-demo-ui has to start it.");
-        return 1;
+        const char* busy = "CS2 is already open. Close it first.";
+        if (!options.wait || options.mode != Options::Mode::Play) {
+            SayError(busy);
+            return 1;
+        }
+        if (!WaitWhile([&] { return !RunningCs2(game).empty(); }, busy)) {
+            return 1;
+        }
     }
     bool hasLeftovers = HasSession(game);
     if (options.mode == Options::Mode::Restore) {
         if (!hasLeftovers) {
-            SayLine("Nothing to remove: the HUD isn't in CS2.");
+            SayAs(kEventClean, "Nothing to remove: the HUD isn't in CS2.");
             return 0;
         }
         return Restore(game, folders.recordings);
     }
     if (hasLeftovers) {
-        SayLine("Removing the HUD an earlier session left in CS2.");
-        int result = Restore(game, folders.recordings);
-        if (result != 0) {
-            return result;
+        SayLine("Removing the HUD an earlier session left in " + game.root + ".");
+        Say saved = [](const std::string& text) { SayAs(kEventRecordings, text); };
+        if (!RemoveLinuxSession(game, folders.recordings, saved, &error)) {
+            SayAs(kEventNotClean, "Couldn't remove it: " + error);
+            if (!g_isEvents) {
+                SayLine("Fix the problem above, then run: cs-demo-ui --restore");
+            }
+            return 2;
         }
+        SayLine("Removed.");
     }
     return Play(options, config, game, steams, folders, home);
 }
@@ -740,6 +871,11 @@ int main(int argc, char** argv) {
     signal(SIGPIPE, SIG_IGN);
 
     Options options = ParseOptions(argc, argv);
+    g_isEvents = options.events;
+    g_mainThread = pthread_self();
+    if (g_isEvents) {
+        std::thread(ReadCommands).detach();
+    }
     int result = Run(options);
     if (options.pause && !g_isStopRequested && isatty(0)) {
         printf("\nPress Enter to close.");
