@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # The launcher from start to end on a made-up Steam: a stand-in for the Steam runtime and for CS2, which checks what it
-# was given. After linux/build.sh: tests/linux/launcher_check.sh
+# was given. After linux/build.sh: tests/linux/launcher_check.sh. On linux/package.sh's build:
+# tests/linux/launcher_check.sh out/linux-release
 set -uo pipefail
 cd "$(dirname "$0")/../.."
+built=${1:-out/linux}
 box=$(mktemp -d)
 trap 'kill $steam 2>/dev/null; rm -rf "$box"' EXIT
 export HOME=$box/home
@@ -29,8 +31,7 @@ cp "$csgo/gameinfo.gi" "$box/gameinfo.before"
 printf 'PatchVersion=1.42.0.1\n' > "$csgo/steam.inf"
 printf '"users"\n{\n"76561197960265772" { "MostRecent" "1" }\n}\n' > "$HOME/.local/share/Steam/config/loginusers.vdf"
 printf 'PBDEMS2\0rest' > "$demos/partida é.dem"
-cp out/linux/cs-demo-ui out/linux/libserver.so out/linux/libcs_demo_ui_vulkan_layer.so linux/cs_demo_ui_layer.json.in \
-    "$app/"
+cp "$built/cs-demo-ui" "$built/libserver.so" "$built/libcs_demo_ui_vulkan_layer.so" linux/cs_demo_ui_layer.json.in "$app/"
 cat > "$steamapps/common/SteamLinuxRuntime_sniper/_v2-entry-point" <<'X'
 #!/bin/bash
 [ "$1" = --verb=waitforexitandrun ] && [ "$2" = -- ] || exit 64
@@ -153,8 +154,8 @@ check "--restore after a crash" "$?/$(cmp "$csgo/gameinfo.gi" "$box/gameinfo.bef
 
 # The window, when it's built: a session from start to end with no screen, on SDL's offscreen driver. It writes what
 # it drew to HUD_DEV_WINDOW_DUMP, phase in the first line, and its last frame to out/linux-check-window.bmp.
-if [ -x out/linux/cs-demo-ui-window ]; then
-    cp out/linux/cs-demo-ui-window "$app/"
+if [ -x "$built/cs-demo-ui-window" ]; then
+    cp "$built/cs-demo-ui-window" "$app/"
     dump=$box/window-dump.txt
     window() {
         SDL_VIDEO_DRIVER=offscreen HUD_DEV_WINDOW_DUMP=$dump HUD_DEV_WINDOW_PICTURE=$PWD/out/linux-check-window.bmp \
@@ -183,24 +184,27 @@ installed() {
     ls -d "$1/.local/share/cs-demo-ui/app" "$1"/.local/bin/cs-demo-ui* "$1/.local/share/applications/cs-demo-ui.desktop" \
         "$1/.local/share/mime/packages/cs-demo-ui.xml" 2>/dev/null | wc -l
 }
+# A release's install.sh installs the files beside it, a checkout's those in out/linux.
+installer=linux/install.sh
+[ ! -e "$built/install.sh" ] || installer=$built/install.sh
 nocs2=$box/no-cs2
 mkdir -p "$nocs2"
 HOME=$nocs2 "$app/cs-demo-ui" --restore > "$box/out" 2>&1
 check "--restore with no CS2 has nothing to remove" "$?/$(grep -c 'Nothing to remove' "$box/out")" 0/1
-HOME=$nocs2 XDG_DATA_HOME= linux/install.sh > /dev/null 2>&1
-HOME=$nocs2 XDG_DATA_HOME= linux/install.sh --uninstall > "$box/out" 2>&1
+HOME=$nocs2 XDG_DATA_HOME= "$installer" > /dev/null 2>&1
+HOME=$nocs2 XDG_DATA_HOME= "$installer" --uninstall > "$box/out" 2>&1
 check "--uninstall with no CS2 leaves nothing" "$?/$(installed "$nocs2")" 0/0
-XDG_DATA_HOME= linux/install.sh > /dev/null 2>&1
+XDG_DATA_HOME= "$installer" > /dev/null 2>&1
 open_cs2 30
 open=$!
 sleep 0.5
-XDG_DATA_HOME= linux/install.sh --uninstall > "$box/out" 2>&1
+XDG_DATA_HOME= "$installer" --uninstall > "$box/out" 2>&1
 check "--uninstall waits for CS2 to close" "$?/$(grep -c 'Not removed' "$box/out")/$([ -x "$data/app/cs-demo-ui" ] && echo kept)" \
     1/1/kept
 kill -KILL $open
 wait $open 2>/dev/null
 sleep 0.3
-XDG_DATA_HOME= linux/install.sh --uninstall > "$box/out" 2>&1
+XDG_DATA_HOME= "$installer" --uninstall > "$box/out" 2>&1
 check "then takes everything away" "$?/$(installed "$HOME")/$(ls "$csgo" | wc -l)" 0/0/2
 
 [ $failures = 0 ] && echo "All checks passed." || echo "$failures checks failed."

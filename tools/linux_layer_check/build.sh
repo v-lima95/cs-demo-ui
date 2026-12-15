@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Builds and runs layer_check, after linux/build.sh. Needs a Vulkan driver with VK_EXT_headless_surface: Mesa's
-# lavapipe (no GPU needed) or RADV. Pictures go to out/linux-check.
+# lavapipe (no GPU needed) or RADV. Pictures go to out/linux-check. The layer of linux/package.sh's build:
+# tools/linux_layer_check/build.sh out/linux-release
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+built=${1:-out/linux}
 plugin=plugin/cs2-server-plugin
 objects=out/obj/linux/plugin
 out=$PWD/out/linux-check
@@ -28,7 +30,7 @@ g++ -std=c++17 -O1 -g -w -DPOSIX=1 -DCOMPILER_GCC=1 -DPLATFORM_POSIX=1 -DX64BITS
     -o "$out/layer_check" tools/linux_layer_check/layer_check.cpp "${hud[@]}" $objects/deps/imgui/*.o \
     ${VULKAN_LIB:--lvulkan} -ldl -lpthread
 
-cp out/linux/libcs_demo_ui_vulkan_layer.so "$game/csgo/cs_demo_ui/vulkan/"
+cp "$built/libcs_demo_ui_vulkan_layer.so" "$game/csgo/cs_demo_ui/vulkan/"
 sed "s|@LIBRARY@|$game/csgo/cs_demo_ui/vulkan/libcs_demo_ui_vulkan_layer.so|" linux/cs_demo_ui_layer.json.in \
     > "$game/csgo/cs_demo_ui/vulkan/implicit_layer.d/cs_demo_ui_overlay.json"
 # The check clicks every button, the credit's link too: no browser.

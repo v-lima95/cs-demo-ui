@@ -4,6 +4,15 @@
 # The Go toolchain every Go build and check runs on (GOTOOLCHAIN); hud-history.exe must be built with it.
 go_toolchain = go1.27.3
 
+# The Steam Runtime 3 (sniper) SDK that builds the Linux release (linux/package.sh): CS2's runtime, so the plugin
+# and layer load in it and the programs run on glibc 2.31 or newer.
+sniper_sdk = registry.gitlab.steamos.cloud/steamrt/sniper/sdk@sha256:ee829e4437aa6470b1c094ce52b99f4723ac4b32ccd0c8e13e8750a9949d728c
+
+# The SDL3 inside the Linux release's cs-demo-ui-window, built from source by linux/package.sh, and the SHA-256 of its
+# archive from SDL's GitHub release.
+sdl3 = 3.4.22
+sdl3_sha256 = 60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+
 # The CS Demo Manager commit plugin/ was last synced from (UPSTREAM.md), named in THIRD-PARTY-NOTICES.md.
 upstream_commit = b46fe0d8879a07210359df47756e4ce99644187d
 
