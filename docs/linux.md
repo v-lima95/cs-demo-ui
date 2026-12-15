@@ -60,6 +60,21 @@ Like on Windows, a session adds one line to `gameinfo.gi` and the folder `game/c
 - `game/bin/linuxsteamrt64/csdm-vulkan.log`: the layer. No file: the Vulkan loader didn't load it.
 - `~/.local/share/cs-demo-ui/game.log`: what CS2 and the Vulkan loader printed.
 
+## What it leaves
+
+In `~/.local/share/cs-demo-ui` (`$XDG_DATA_HOME/cs-demo-ui` if set):
+
+- `app`: the program, from `install.sh`. `install.sh --uninstall` removes it, with the menu entry, the `.dem` association and the commands in `~/.local/bin`, and leaves the rest of this list.
+- `history`: the five newest history files (about 70 MB per hour of match); the next start removes older ones.
+- `recent.txt` and `window.ini`: the window's recent demos and camera choice.
+- `progress.csv`: a row per demo and player. A rerun replaces its row.
+- `game.log`, `history.log` and `repair.log`: what CS2, `hud-history` and the demo repair printed last time. `session.lock` keeps two sessions from running at once.
+- `playable`: a copy of a demo whose name CS2 can't open, while it plays. Removed after.
+
+In CS2's folder, none of which loads anything: `game/bin/linuxsteamrt64/csdm.log`, `game/bin/linuxsteamrt64/csdm-vulkan.log` and `game/csgo/cfg/csdm_settings.json`.
+
+`startmovie` recordings are moved out of the plugin folder to `~/Videos/cs-demo-ui`, or to `recordings` in `~/.config/cs-demo-ui/cs-demo-ui.ini`.
+
 ## Checks
 
 | | |
