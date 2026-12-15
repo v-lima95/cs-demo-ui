@@ -217,7 +217,8 @@ jobs:
             (cd out/linux-release && sha256sum libserver.so libcs_demo_ui_vulkan_layer.so cs-demo-ui cs-demo-ui-window hud-history) |
               while read -r hash file; do echo "- \`$file\`: \`$hash\`"; done
             if [ "$ATTESTED" = true ]; then
-              printf '\n```bash\ngh attestation verify %s -R %s\n```\n' "$archive" "$GH_REPO"
+              fence='```'
+              printf '\n%sbash\ngh attestation verify %s -R %s\n%s\n' "$fence" "$archive" "$GH_REPO" "$fence"
             fi
             echo
             echo "Built in the Steam Runtime (sniper) SDK, \`$(sed -n 's/^sniper_sdk *= *//p' tools/pins.txt)\`, with SDL $(sed -n 's/^sdl3 *= *//p' tools/pins.txt) inside \`cs-demo-ui-window\`."
