@@ -63,13 +63,73 @@ How to use each of these: [the guide](docs/how-to-use.md).
 
 ## Linux
 
-cs-demo-ui runs on the native Linux CS2 (Vulkan), with the same panel and window, on any distribution with glibc 2.31 or newer.
+cs-demo-ui runs on the native Linux CS2 (Vulkan), with the same panel and window. CS2 demos only.
 
-1. Download [`cs-demo-ui-linux-x64.tar.gz`](https://github.com/v-lima95/cs-demo-ui/releases/latest/download/cs-demo-ui-linux-x64.tar.gz), the latest release.
-2. Extract it and run `./install.sh` in its folder. It installs for your user, no root needed.
-3. Start Steam, open **cs-demo-ui** from the menu, and use it as above. Opening a `.dem` file with it works too.
+### Install the release
 
-CS2 demos only. `./install.sh --uninstall` removes it. Building it yourself, the terminal launcher and what differs from Windows: [docs/linux.md](docs/linux.md).
+The release brings everything it needs: no packages to install, on any distribution with glibc 2.31 or newer (Ubuntu 20.04, Debian 11, Fedora 32 and later). In a terminal:
+
+```bash
+curl -LO https://github.com/v-lima95/cs-demo-ui/releases/latest/download/cs-demo-ui-linux-x64.tar.gz
+tar -xzf cs-demo-ui-linux-x64.tar.gz
+cd cs-demo-ui-*-linux-x64
+./install.sh
+```
+
+1. `curl -LO` downloads the latest release into the current folder. `-L` follows GitHub's redirect to the file, `-O` keeps its name.
+2. `tar -xzf` extracts it into a folder named `cs-demo-ui-<version>-linux-x64`.
+3. `cd` goes into that folder.
+4. `./install.sh` copies the program to `~/.local/share/cs-demo-ui/app`, adds **cs-demo-ui** to the applications menu, makes it open `.dem` files, and adds the `cs-demo-ui` command to `~/.local/bin`. It installs for your user only, so no `sudo`.
+
+Then start Steam, open **cs-demo-ui** from the menu, and use it as on Windows ([Watch a demo](#watch-a-demo)). The `.tar.gz` can be deleted; keep the folder to uninstall later.
+
+To update, do the same with the new release. To remove it, run `./install.sh --uninstall` in that folder (any release's works). Recordings, settings and `progress.csv` stay.
+
+### Build it yourself
+
+First the tools to build it, by distribution:
+
+```bash
+# Arch, CachyOS, Manjaro
+sudo pacman -S --needed base-devel git python vulkan-headers go sdl3
+# Debian 13, Ubuntu 25.04 or newer
+sudo apt install build-essential git python3 libvulkan-dev golang libsdl3-dev pkg-config
+# Fedora
+sudo dnf install gcc-c++ make git python3 vulkan-headers golang SDL3-devel pkgconf-pkg-config
+# openSUSE Tumbleweed
+sudo zypper install gcc-c++ make git python3 vulkan-headers go SDL3-devel pkgconf-pkg-config
+```
+
+What each is for:
+
+| Package | For |
+|---|---|
+| `base-devel`, `build-essential`, `gcc-c++`, `make` | The C++ compiler and `make`, which build the plugin, the Vulkan layer, the launcher and the window |
+| `git` | Downloading the code and its submodules (CS Demo Manager's plugin, Dear ImGui, the Source 2 SDK) |
+| `python`, `python3` | A step of the `hud-history` build |
+| `vulkan-headers`, `libvulkan-dev` | The Vulkan definitions the layer that draws the panel is built against |
+| `go`, `golang` | `hud-history`, which reads the whole demo for kill, death and bad-shot steps, the summary, and the graph after a seek. It fetches the Go version it needs by itself |
+| `sdl3`, `libsdl3-dev`, `SDL3-devel` | The window |
+| `pkg-config`, `pkgconf-pkg-config` | Finding SDL3 |
+
+Ubuntu 24.04 and older Debian have no SDL3 package: the build then has no window, only the `cs-demo-ui` command. Use the release there.
+
+Then:
+
+```bash
+git clone https://github.com/v-lima95/cs-demo-ui.git
+cd cs-demo-ui
+linux/build.sh --test
+linux/install.sh
+```
+
+1. `git clone` downloads the code into a `cs-demo-ui` folder, and `cd` goes into it.
+2. `linux/build.sh` builds everything into `out/linux`, fetching the submodules the first time. `--test` also runs the unit tests; leave it out to build faster.
+3. `linux/install.sh` installs that build, as `./install.sh` does above. `linux/install.sh --uninstall` removes it.
+
+To update: `git pull`, then `linux/build.sh` and `linux/install.sh` again.
+
+The terminal launcher, logs when no panel shows, and what differs from Windows: [docs/linux.md](docs/linux.md).
 
 ## CS:GO demos
 
