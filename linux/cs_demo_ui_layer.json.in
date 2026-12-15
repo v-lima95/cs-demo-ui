@@ -1,0 +1,13 @@
+{
+  "file_format_version": "1.2.0",
+  "layer": {
+    "name": "VK_LAYER_cs_demo_ui_overlay",
+    "type": "GLOBAL",
+    "library_path": "@LIBRARY@",
+    "api_version": "1.3.0",
+    "implementation_version": "1",
+    "description": "cs-demo-ui's panels in CS2",
+    "enable_environment": { "ENABLE_CS_DEMO_UI_OVERLAY": "1" },
+    "disable_environment": { "DISABLE_CS_DEMO_UI_OVERLAY": "1" }
+  }
+}

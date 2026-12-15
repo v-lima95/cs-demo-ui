@@ -10,6 +10,9 @@
 #endif
 #else
 #include <unistd.h>
+#ifdef HUD_MINIMAL
+#include "hud_memory_probe.h"
+#endif
 #endif
 
 bool IsPlausiblePointer(const void* pointer) {
@@ -44,6 +47,9 @@ bool IsReadableMemory(const void* address, size_t size) {
 
     // The whole read has to stay inside the region VirtualQuery reported on.
     return (uintptr_t)address + size <= (uintptr_t)info.BaseAddress + info.RegionSize;
+#elif defined(HUD_MINIMAL)
+    // cs-demo-ui: one system call per probe instead of two, and no state shared between threads.
+    return HudProbeReadable(address, size);
 #else
     // Offset scans can hand us an address on a mapped but unreadable page (a PROT_NONE guard page), which mincore
     // reports as present.

@@ -59,6 +59,10 @@ Move the mouse cursor over the panel (e.g. with CS2's demo controls open) to see
 
 How to use each of these: [the guide](docs/how-to-use.md).
 
+## Linux
+
+Builds from source for the native Linux CS2: [docs/linux.md](docs/linux.md).
+
 ## CS:GO demos
 
 Install **Counter-Strike: Global Offensive** (the legacy version) from your Steam library, then open the CS:GO demo in `cs-demo-ui.exe` as above. Some features are CS2 only for now: [CS:GO demos](docs/how-to-use.md#csgo-demos).
