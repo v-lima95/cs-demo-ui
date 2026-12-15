@@ -5,6 +5,10 @@
 #include <string>
 
 #include "buttons_overlay.h"
+#ifdef HUD_MINIMAL
+#include "hud_buttons_overlay_linux.h"
+#include "hud_convars.h"
+#endif
 #include "log.h"
 #include "maths.h"
 #include "overlay.h"
@@ -16,7 +20,12 @@
 
 // The plugin draws nothing on Linux: each panel module forwards its state to the Vulkan layer, the only place with a
 // handle on the device the game renders with, see vulkan-layer/.
+#ifdef HUD_MINIMAL
+// cs-demo-ui: where the Linux launcher installs its own layer.
+#define VULKAN_LAYER_LIB_PATH "/csgo/cs_demo_ui/vulkan/libcs_demo_ui_vulkan_layer.so"
+#else
 #define VULKAN_LAYER_LIB_PATH "/csgo/csdm/vulkan/libcsdm_vulkan_layer.so"
+#endif
 
 static void* layerLib = NULL;
 
@@ -199,6 +208,9 @@ static SdlGetEventFilterFn sdlGetEventFilter = NULL;
 static SdlGetWindowFromIdFn sdlGetWindowFromId = NULL;
 static SdlGetWindowRelativeMouseModeFn sdlGetWindowRelativeMouseMode = NULL;
 static SdlGetKeyFromScancodeFn sdlGetKeyFromScancode = NULL;
+#ifdef HUD_MINIMAL
+static SdlGetWindowSizeFn sdlGetWindowSize = NULL;
+#endif
 
 // The game's own event filter, called for every event the panels don't take.
 static SdlEventFilter originalSdlEventFilter = NULL;
@@ -315,10 +327,53 @@ static void FeedRightButton(const SdlEvent* event, int isDown) {
     layerMouseButton(OVERLAY_MOUSE_BUTTON_RIGHT, isDown);
 }
 
+#ifdef HUD_MINIMAL
+// cs-demo-ui: the HUD draws what is under the cursor, so it needs to know where the cursor is and whether it shows.
+static void TrackMouseForHud(SdlWindowId windowId, float x, float y) {
+    int width = 0;
+    int height = 0;
+    void* window = sdlGetWindowFromId != NULL ? sdlGetWindowFromId(windowId) : NULL;
+    if (window == NULL || sdlGetWindowSize == NULL || !sdlGetWindowSize(window, &width, &height)) {
+        width = 0;
+        height = 0;
+    }
+    HudTrackMouse(x, y, IsMouseUsable(windowId), width, height);
+}
+
+static void TrackEventForHud(const SdlEvent* event) {
+    switch (event->type) {
+        case SDL_EVENT_MOUSE_MOTION:
+            TrackMouseForHud(event->motion.windowId, event->motion.x, event->motion.y);
+            break;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            TrackMouseForHud(event->button.windowId, event->button.x, event->button.y);
+            break;
+        case SDL_EVENT_MOUSE_WHEEL:
+            TrackMouseForHud(event->wheel.windowId, event->wheel.mouseX, event->wheel.mouseY);
+            break;
+        case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            HudTrackMouseLeave();
+            break;
+        case SDL_EVENT_QUIT:
+        case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+            // CS2 saves its convars as the window closes, before the plugin's Shutdown runs.
+            HudRestoreSpectatingConVarsAtQuit();
+            break;
+    }
+}
+#endif
+
 // SDL calls this for every event as it is queued, before the game reads it. Returning false drops the event.
 static bool CsdmSdlEventFilter(void* userData, SdlEvent* event) {
     (void)userData;
 
+#ifdef HUD_MINIMAL
+    if (event != NULL) {
+        TrackEventForHud(event);
+    }
+#endif
     if (event == NULL || !IsAnyPanelVisible()) {
         if (isPressCaptured) {
             // The panels were hidden mid-press. The game gets the release, so the capture ends here.
@@ -401,6 +456,13 @@ static bool CsdmSdlEventFilter(void* userData, SdlEvent* event) {
             break;
 
         case SDL_EVENT_MOUSE_WHEEL:
+#ifdef HUD_MINIMAL
+            // cs-demo-ui: the graph's zoom.
+            if (IsMouseUsable(event->wheel.windowId) &&
+                ButtonsOverlayHandleMouseWheel(event->wheel.mouseX, event->wheel.mouseY, event->wheel.y)) {
+                return false;
+            }
+#endif
             if (IsMouseOnAnyPanel(event->wheel.windowId, event->wheel.mouseX, event->wheel.mouseY)) {
                 return false;
             }
@@ -461,6 +523,9 @@ static void InstallSdlEventFilter() {
     sdlGetWindowFromId = (SdlGetWindowFromIdFn)dlsym(sdlLib, "SDL_GetWindowFromID");
     sdlGetWindowRelativeMouseMode = (SdlGetWindowRelativeMouseModeFn)dlsym(sdlLib, "SDL_GetWindowRelativeMouseMode");
     sdlGetKeyFromScancode = (SdlGetKeyFromScancodeFn)dlsym(sdlLib, "SDL_GetKeyFromScancode");
+#ifdef HUD_MINIMAL
+    sdlGetWindowSize = (SdlGetWindowSizeFn)dlsym(sdlLib, "SDL_GetWindowSize");
+#endif
     dlclose(sdlLib);
 
     if (sdlSetEventFilter == NULL || sdlGetEventFilter == NULL) {
@@ -513,6 +578,10 @@ void InstallOverlay() {
             return;
         }
 
+#ifdef HUD_MINIMAL
+        // cs-demo-ui: before anything is drawn, or ImGui takes its built-in font as the default one.
+        ConnectLayerGameDirectory(layerLib);
+#endif
         if (!ButtonsOverlayConnectLayer(layerLib) || !PlaybackOverlayConnectLayer(layerLib) ||
             !VoiceIndicatorConnectLayer(layerLib) || !ConnectLayerInput(layerLib)) {
             Log("Overlay: the Vulkan layer loaded in the game doesn't export what the plugin expects, it is probably "

@@ -18,6 +18,9 @@
 #include "../ui/voice_indicator_panel.h"
 #include "imgui.h"
 #include "imgui_impl_vulkan.h"
+#ifdef HUD_MINIMAL
+#include "hud_layer.h"
+#endif
 #include "log.h"
 
 static char gameDirectory[1024] = {};
@@ -259,6 +262,11 @@ static std::chrono::steady_clock::time_point previousFrameTime;
 static bool hasPreviousFrameTime = false;
 
 bool IsOverlayVisible() {
+#ifdef HUD_MINIMAL
+    if (HudLayerNeedsFrame()) {
+        return true;
+    }
+#endif
     return (isOverlayVisible && isPlaybackInProgress) || isPlaybackPanelVisible || isVoiceIndicatorVisible;
 }
 
@@ -612,6 +620,9 @@ static void LoadFontOnce() {
             "Overlay: the font of the game can't be read, names written in another script than Latin will be drawn as "
             "question marks");
     }
+#ifdef HUD_MINIMAL
+    HudLayerLoadFonts(gameDirectory);
+#endif
 }
 
 static void BuildFrame(const SwapchainInfo& info) {
@@ -627,6 +638,10 @@ static void BuildFrame(const SwapchainInfo& info) {
     imguiWantsMouse = io.WantCaptureMouse;
     imguiWantsTextInput = io.WantTextInput;
 
+#ifdef HUD_MINIMAL
+    // cs-demo-ui: the plugin draws its own panels in place of this one.
+    HudLayerDrawFrame(io.DisplaySize.x, io.DisplaySize.y, isOverlayVisible && isPlaybackInProgress);
+#else
     if (isOverlayVisible && isPlaybackInProgress) {
         ButtonsPanelState state = {};
         state.buttons = pressedButtons;
@@ -649,6 +664,7 @@ static void BuildFrame(const SwapchainInfo& info) {
         // Stops the plugin's input hook from hit-testing a hidden panel.
         panelRectWidth = 0.f;
     }
+#endif
 
     if (isPlaybackPanelVisible) {
         PlaybackPanelState state = {};

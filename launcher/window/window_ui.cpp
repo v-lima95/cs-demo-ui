@@ -1,5 +1,6 @@
 #include "window_ui.h"
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -7,6 +8,9 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#else
+#include "window_fonts_linux.h"
+#endif
 
 #include <string>
 
@@ -48,6 +52,7 @@ static void Drawn(const char* kind, const std::string& text) {
     }
 }
 
+#ifdef _WIN32
 static bool FindEmbeddedFont(int id, void** data, int* size) {
     HMODULE module = nullptr;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -83,6 +88,7 @@ static void ReadWindowsFont(const wchar_t* name, std::string* bytes) {
     }
     CloseHandle(file);
 }
+#endif
 
 static ImFont* LoadFace(int id) {
     void* data = nullptr;
@@ -105,9 +111,15 @@ static ImFont* LoadFace(int id) {
 }
 
 void SetUpWindowFonts() {
+#ifdef _WIN32
     ReadWindowsFont(L"segoeui.ttf", &g_segoe);
     ReadWindowsFont(L"msyh.ttc", &g_yahei);
     ReadWindowsFont(L"seguisym.ttf", &g_symbol);
+#else
+    ReadSystemFont("sans-serif", &g_segoe);
+    ReadSystemFont("sans-serif:lang=zh-cn", &g_yahei);
+    ReadSystemFont("sans-serif:charset=2713", &g_symbol);
+#endif
     g_semiBold = LoadFace(IDR_HUD_FONT_SEMIBOLD);
     g_bold = LoadFace(IDR_HUD_FONT_BOLD);
     if (g_semiBold == nullptr) {

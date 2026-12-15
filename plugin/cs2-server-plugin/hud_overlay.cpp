@@ -1,8 +1,13 @@
 #include "hud_overlay.h"
 
+#ifdef _WIN32
 #include <windows.h>
 // After windows.h, which it needs.
 #include <shellapi.h>
+#else
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 #include <atomic>
 #include <cmath>
@@ -200,16 +205,30 @@ static void SetTimeScale(float timeScale) {
     ApplyPlaybackAction(action);
 }
 
+static constexpr char kCreditLink[] = "https://www.youtube.com/@HOUNGOUNGAGNE69";
+
 static void OpenCreditLink() {
+#ifdef _WIN32
     HRESULT com = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-    INT_PTR result =
-        (INT_PTR)ShellExecuteW(NULL, L"open", L"https://www.youtube.com/@HOUNGOUNGAGNE69", NULL, NULL, SW_SHOWNORMAL);
+    INT_PTR result = (INT_PTR)ShellExecuteA(NULL, "open", kCreditLink, NULL, NULL, SW_SHOWNORMAL);
     if (result <= 32) {
         Log("HUD: the credit link didn't open, ShellExecute %d", (int)result);
     }
     if (SUCCEEDED(com)) {
         CoUninitialize();
     }
+#else
+    // The browser must not get the game's libraries, nor the Steam overlay.
+    pid_t child = fork();
+    if (child == 0) {
+        execlp("env", "env", "-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "xdg-open", kCreditLink, (char*)NULL);
+        _exit(127);
+    }
+    int status = -1;
+    if (child < 0 || waitpid(child, &status, 0) != child || status != 0) {
+        Log("HUD: the credit link didn't open, xdg-open status %d", status);
+    }
+#endif
 }
 
 static bool DockButtonsPanelIfNear() {

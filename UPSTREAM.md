@@ -39,11 +39,14 @@ Where a subtree pull can conflict; keep it current.
 | `buttons_overlay.h` | Unguarded: declares `ButtonsOverlayHandleMouseWheel` |
 | `user_commands.cpp` | `HandleUserCommand` passes each decoded command to `HudKeysOnCommand` (hud_keys.cpp), which stores keys by the server tick they ran on, with the command's prediction offset (`MergeUserCmdPredictionOffset`, a copy of the walk to the buttons) |
 | `net_messages.cpp` | The unserialize hook also finds `CMsgTEFireBullets` (id 452) and passes each to `HudOnFireBulletsMessage` (hud_events.h). It installs when only that message is found (`#else`: upstream's `if` line); the log says whether it did |
-| `memory.cpp` | On Windows, `IsReadableMemory` probes under SEH (`hud_memory_probe.cpp`) instead of `VirtualQuery`, which cost ~1 ms per call in CS2 |
+| `memory.cpp` | On Windows, `IsReadableMemory` probes under SEH (`hud_memory_probe.cpp`) instead of `VirtualQuery`, which cost ~1 ms per call in CS2. On Linux, `hud_memory_probe_linux.cpp` |
+| `overlay_linux.cpp` | The layer's path; the SDL filter passes the cursor, the wheel and the window's closing to the HUD; the game folder reaches the layer before the first frame |
+| `sdl.h`, `overlay.h` | Unguarded: three event types and `SDL_GetWindowSize`; the cursor functions declared for the HUD on Linux too |
+| `vulkan-layer/vulkan_overlay.cpp` | `BuildFrame` calls the HUD (vulkan-layer/hud_layer.cpp) in the buttons panel's place, `LoadFontOnce` loads its fonts, `IsOverlayVisible` keeps one frame after hiding. On Linux `hud_buttons_overlay_linux.cpp` replaces `buttons_overlay.cpp` |
 | `overlay_windows.cpp` | `InitializeImGui` calls `HudLoadFonts` (hud_fonts.cpp) after `LoadOverlayFont`: the embedded Saira Semi Condensed faces. Unguarded: `WM_MOUSEWHEEL` goes to `ButtonsOverlayHandleMouseWheel` first (the graph's zoom) |
 | `settings.cpp` | `GetSettings` calls `HudWriteSettings`, and `ApplySettings` ends with `HudReadSettings` (hud_convars.cpp, hud_settings.h) |
 
-`plugin/LICENSE`: upstream's MIT licence, kept at upstream's root. The Linux `Makefile` doesn't build the HUD (no `HUD_MINIMAL`, no `hud_*` files).
+`plugin/LICENSE`: upstream's MIT licence, kept at upstream's root. The Linux `Makefile` is upstream's; `hud.mk` beside it builds the HUD from its lists ([docs/linux.md](docs/linux.md)).
 
 `csgo-plugin/` holds copies of upstream's CS:GO plugin files from `cdb45a82`, outside the subtree: a sync doesn't touch them ([csgo-plugin/README.md](csgo-plugin/README.md)).
 

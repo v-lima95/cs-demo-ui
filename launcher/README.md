@@ -40,6 +40,8 @@ It starts only the `hud-launcher.exe` next to it whose SHA-256 it was built with
 
 For development, `HUD_DEV_LAUNCHER_ARGS` is added to the launcher's arguments, e.g. `--game <test copy> -- -sw -width 1600 -height 900`, and `HUD_DEV_WINDOW_DUMP` names a file that gets what each frame drew, for [`tools/window_check.ps1`](../tools/window_check.ps1).
 
+On Linux the same window is `cs-demo-ui-window` ([`linux/window.cpp`](linux/window.cpp)), on SDL3, running `cs-demo-ui --events --wait`. Its differences: no SHA-256 check of the launcher, no question (the Linux launcher asks none), **Panel settings** opens the file with `xdg-open`, and a second start hands its demo over an abstract Unix socket named by the user and the data folder. `HUD_DEV_WINDOW_PICTURE` names a BMP that gets the last frame drawn, so [`tests/linux/launcher_check.sh`](../tests/linux/launcher_check.sh) runs a session through the window with no screen.
+
 ## CS:GO demos
 
 A demo whose header says `HL2DEMO` with game folder `csgo` ([`core/demo_kind.h`](core/demo_kind.h)) plays in CS:GO Legacy with `hud-csgo.dll` ([csgo-plugin](../csgo-plugin/README.md)) instead:
