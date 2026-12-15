@@ -6,11 +6,11 @@ See whether your shots were accurate. cs-demo-ui adds a panel to CS2 demos that 
 
 Free and open source, for Windows and Linux. Plays CS2 demos, and old CS:GO demos too. On the web as COPE: [cope.run](https://cope.run).
 
-**[Download the latest version](https://github.com/kauffinger/cs-demo-ui/releases/latest)** · **[Full guide with screenshots](docs/how-to-use.md)** · **[Linux](docs/linux.md)**
+**[Download the latest version](https://github.com/v-lima95/cs-demo-ui/releases/latest)** · **[Full guide with screenshots](docs/how-to-use.md)** · **[Linux](docs/linux.md)**
 
 ## What you need
 
-- A Windows PC, or a Linux PC with the native CS2, installed through Steam. On Linux you build cs-demo-ui yourself: [Linux](#linux).
+- A Windows PC, or a Linux PC with the native CS2, installed through Steam.
 - Steam running and signed in.
 - A demo: a `.dem` file from your CS2 match history, FACEIT, HLTV or anywhere else. If it came packed (`.zip`, `.rar`, `.gz`…), unpack it first.
 
@@ -18,7 +18,7 @@ Free and open source, for Windows and Linux. Plays CS2 demos, and old CS:GO demo
 
 On Windows:
 
-1. Download [`cs-demo-ui-windows-x64.zip`](https://github.com/kauffinger/cs-demo-ui/releases/latest/download/cs-demo-ui-windows-x64.zip), the latest release. Older ones: [releases page](https://github.com/kauffinger/cs-demo-ui/releases).
+1. Download [`cs-demo-ui-windows-x64.zip`](https://github.com/v-lima95/cs-demo-ui/releases/latest/download/cs-demo-ui-windows-x64.zip), the latest release. Older ones: [releases page](https://github.com/v-lima95/cs-demo-ui/releases).
 2. Right-click the zip, choose **Extract All**, and pick a folder, e.g. `C:\cs-demo-ui`. Keep the files together in that folder.
 3. Start Steam.
 4. Open `cs-demo-ui.exe` and drop your `.dem` file on its window, or click **Open demo…**. Dragging the demo onto `cs-demo-ui.exe` works too.
@@ -63,15 +63,13 @@ How to use each of these: [the guide](docs/how-to-use.md).
 
 ## Linux
 
-cs-demo-ui runs on the native Linux CS2 (Vulkan), with the same panel and window. There's no download yet: build it on the PC that plays.
+cs-demo-ui runs on the native Linux CS2 (Vulkan), with the same panel and window, on any distribution with glibc 2.31 or newer.
 
-```bash
-sudo pacman -S --needed base-devel git python vulkan-headers go sdl3     # Arch, CachyOS
-linux/build.sh --test
-linux/install.sh
-```
+1. Download [`cs-demo-ui-linux-x64.tar.gz`](https://github.com/v-lima95/cs-demo-ui/releases/latest/download/cs-demo-ui-linux-x64.tar.gz), the latest release.
+2. Extract it and run `./install.sh` in its folder. It installs for your user, no root needed.
+3. Start Steam, open **cs-demo-ui** from the menu, and use it as above. Opening a `.dem` file with it works too.
 
-Then open **cs-demo-ui** from the menu, or open a `.dem` file with it, and use it as above. CS2 demos only. `linux/install.sh --uninstall` removes it. Debian and Ubuntu packages, the terminal launcher and what differs from Windows: [docs/linux.md](docs/linux.md).
+CS2 demos only. `./install.sh --uninstall` removes it. Building it yourself, the terminal launcher and what differs from Windows: [docs/linux.md](docs/linux.md).
 
 ## CS:GO demos
 
@@ -91,13 +89,13 @@ The window says what's wrong:
 
 - **Windows Smart App Control blocked it:** the files aren't code-signed yet ([the plan](docs/code-signing.md#code-signing-plan)). Until they are, cs-demo-ui doesn't run on a PC with Smart App Control on.
 - **CS2 crashed:** nothing to do. cs-demo-ui cleans up the next time you use it.
-- **No panel after a CS2 update:** the window says when CS2 is newer than this cs-demo-ui was tested on. Check the [releases page](https://github.com/kauffinger/cs-demo-ui/releases) for a newer one.
+- **No panel after a CS2 update:** the window says when CS2 is newer than this cs-demo-ui was tested on. Check the [releases page](https://github.com/v-lima95/cs-demo-ui/releases) for a newer one.
 
 More answers: [If something goes wrong](docs/how-to-use.md#if-something-goes-wrong), and on Linux [If no panel shows](docs/linux.md#if-no-panel-shows). Still stuck? [Open an issue](https://github.com/kauffinger/cs-demo-ui/issues).
 
 ## Is it safe?
 
-- cs-demo-ui never asks you to turn off antivirus, add exclusions, run as administrator, open password-protected archives, or sign in to Steam. Something that does isn't this tool. Download it only from the [releases page](https://github.com/kauffinger/cs-demo-ui/releases).
+- cs-demo-ui never asks you to turn off antivirus, add exclusions, run as administrator, open password-protected archives, or sign in to Steam. Something that does isn't this tool. Download it only from the [releases page](https://github.com/v-lima95/cs-demo-ui/releases).
 - None of its files connect to the internet.
 - The panel is in CS2 only while you watch: the launcher adds it when the demo starts and removes it when CS2 closes. [What it leaves on your PC](launcher/README.md#what-it-leaves).
 
