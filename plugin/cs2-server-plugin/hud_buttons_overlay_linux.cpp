@@ -72,9 +72,7 @@ bool ButtonsOverlayHandleMouseMove(float x, float y, bool isLeftButtonHeld) {
     return HudOverlayMouseMove(x * mouseScaleX, y * mouseScaleY, isLeftButtonHeld);
 }
 
-bool ButtonsOverlayHandleMouseUp(float x, float y) {
-    return HudOverlayMouseUp(x * mouseScaleX, y * mouseScaleY);
-}
+bool ButtonsOverlayHandleMouseUp(float x, float y) { return HudOverlayMouseUp(x * mouseScaleX, y * mouseScaleY); }
 
 bool ButtonsOverlayHandleMouseWheel(float x, float y, float notches) {
     return TakesMouse() && HudOverlayMouseWheel(x * mouseScaleX, y * mouseScaleY, notches);

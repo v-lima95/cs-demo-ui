@@ -210,8 +210,7 @@ static constexpr char kCreditLink[] = "https://www.youtube.com/@HOUNGOUNGAGNE69"
 static void OpenCreditLink() {
 #ifdef _WIN32
     HRESULT com = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-    INT_PTR result =
-        (INT_PTR)ShellExecuteA(NULL, "open", kCreditLink, NULL, NULL, SW_SHOWNORMAL);
+    INT_PTR result = (INT_PTR)ShellExecuteA(NULL, "open", kCreditLink, NULL, NULL, SW_SHOWNORMAL);
     if (result <= 32) {
         Log("HUD: the credit link didn't open, ShellExecute %d", (int)result);
     }

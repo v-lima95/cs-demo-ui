@@ -72,7 +72,10 @@ LinuxGame MakeLinuxGame(const std::string& root) {
 std::vector<std::string> SteamFolders(const std::string& home) {
     std::vector<std::string> found;
     std::vector<fs::path> seen;
-    const char* places[] = {"/.steam/steam", "/.local/share/Steam", "/.steam/root", "/.steam/debian-installation",
+    const char* places[] = {"/.steam/steam",
+                            "/.local/share/Steam",
+                            "/.steam/root",
+                            "/.steam/debian-installation",
                             "/.var/app/com.valvesoftware.Steam/.local/share/Steam",
                             "/snap/steam/common/.local/share/Steam"};
     for (const char* place : places) {
@@ -147,8 +150,7 @@ bool HasSession(const LinuxGame& game) {
     std::string content, ignored;
     std::error_code error;
     return (ReadFile(game.gameinfo, &content, &ignored) && HasSessionLine(content)) ||
-           fs::symlink_status(game.pluginFolder, error).type() != fs::file_type::not_found ||
-           IsFile(game.gameinfoTemp);
+           fs::symlink_status(game.pluginFolder, error).type() != fs::file_type::not_found || IsFile(game.gameinfoTemp);
 }
 
 static std::string JsonEscape(const std::string& text) {
@@ -171,8 +173,9 @@ bool InstallLinuxSession(const LinuxGame& game, const std::string& files, const 
         return false;
     }
     if (HasCsdmLine(original)) {
-        *error = "CS Demo Manager's plugin is still in CS2. Close CS2 from CS Demo Manager so it removes it, then try "
-                 "again.";
+        *error =
+            "CS Demo Manager's plugin is still in CS2. Close CS2 from CS Demo Manager so it removes it, then try "
+            "again.";
         return false;
     }
     if (!InsertSessionLine(original, sessionId, &patched, error)) {
@@ -275,8 +278,7 @@ static std::string Prepend(const std::string& value, const char* name, const cha
 // vulkan/implicit_layer.d.
 std::vector<std::string> LayerEnvironment(const LinuxGame& game) {
     return {Prepend(game.manifestFolder, "VK_ADD_IMPLICIT_LAYER_PATH", ""),
-            Prepend(game.pluginFolder, "XDG_DATA_DIRS", "/usr/local/share:/usr/share"),
-            "ENABLE_CS_DEMO_UI_OVERLAY=1"};
+            Prepend(game.pluginFolder, "XDG_DATA_DIRS", "/usr/local/share:/usr/share"), "ENABLE_CS_DEMO_UI_OVERLAY=1"};
 }
 
 template <typename Visit>

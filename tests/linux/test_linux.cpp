@@ -10,8 +10,8 @@
 #include <fstream>
 #include <string>
 
-#include "gameinfo_session.h"
 #include "game.h"
+#include "gameinfo_session.h"
 #include "hud_memory_probe.h"
 #include "win_files.h"
 
@@ -126,10 +126,9 @@ TEST_CASE("linux: CS2 in a second Steam library, and the account signed in last"
     Sandbox box;
     fs::path steam = box.root / "home/.local/share/Steam";
     fs::path library = box.root / "disk/Jogos";
-    Write(steam / "steamapps/libraryfolders.vdf",
-          "\"libraryfolders\"\n{\n\"0\"\n{\n\"path\" \"" + steam.string() +
-              "\"\n\"apps\" { \"228980\" \"1\" }\n}\n\"1\"\n{\n\"path\" \"" + library.string() +
-              "\"\n\"apps\" { \"730\" \"1\" }\n}\n}\n");
+    Write(steam / "steamapps/libraryfolders.vdf", "\"libraryfolders\"\n{\n\"0\"\n{\n\"path\" \"" + steam.string() +
+                                                      "\"\n\"apps\" { \"228980\" \"1\" }\n}\n\"1\"\n{\n\"path\" \"" +
+                                                      library.string() + "\"\n\"apps\" { \"730\" \"1\" }\n}\n}\n");
     Write(library / "steamapps/common/Counter-Strike Global Offensive/game/cs2.sh", "");
     Write(steam / "config/loginusers.vdf",
           "\"users\"\n{\n\"76561197960265729\" { \"MostRecent\" \"0\" }\n"
@@ -146,7 +145,9 @@ TEST_CASE("linux: CS2 in a second Steam library, and the account signed in last"
 }
 
 TEST_CASE("posix_files: UTF-8 both ways, and full paths") {
-    std::string text = "/home/jo\xC3\xA3o/V\xC3\xAD" "deos/\xE2\x96\xB6\xF0\x9F\x8E\xAE.dem";
+    std::string text =
+        "/home/jo\xC3\xA3o/V\xC3\xAD"
+        "deos/\xE2\x96\xB6\xF0\x9F\x8E\xAE.dem";
     CHECK(Narrow(Widen(text)) == text);
     CHECK(Widen(text).size() == 24);
     CHECK(Narrow(Widen("a\xC3")).substr(0, 1) == "a");

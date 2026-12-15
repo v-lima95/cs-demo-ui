@@ -93,13 +93,13 @@ static void Check(bool ok, const char* what) {
     failures += ok ? 0 : 1;
 }
 
-#define VK(call)                                                        \
-    do {                                                                \
-        VkResult result = (call);                                       \
-        if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {      \
-            printf("FAIL %s: VkResult %d\n", #call, (int)result);       \
-            exit(1);                                                    \
-        }                                                               \
+#define VK(call)                                                   \
+    do {                                                           \
+        VkResult result = (call);                                  \
+        if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) { \
+            printf("FAIL %s: VkResult %d\n", #call, (int)result);  \
+            exit(1);                                               \
+        }                                                          \
     } while (0)
 
 typedef std::vector<uint8_t> Pixels;
@@ -147,8 +147,7 @@ void Game::Create() {
     VK(vkCreateDevice(physicalDevice, &deviceInfo, nullptr, &device));
     vkGetDeviceQueue(device, 0, 0, &queue);
 
-    auto createSurface =
-        (PFN_vkCreateHeadlessSurfaceEXT)vkGetInstanceProcAddr(instance, "vkCreateHeadlessSurfaceEXT");
+    auto createSurface = (PFN_vkCreateHeadlessSurfaceEXT)vkGetInstanceProcAddr(instance, "vkCreateHeadlessSurfaceEXT");
     VkHeadlessSurfaceCreateInfoEXT surfaceInfo = {VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT};
     VK(createSurface(instance, &surfaceInfo, nullptr, &surface));
     VkBool32 isSupported = VK_FALSE;
