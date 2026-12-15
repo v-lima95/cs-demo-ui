@@ -49,7 +49,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$root:/src" -w /src -e HOME=/tmp 
 ' build "$version"
 cp "$obj/sdl3/LICENSE.txt" "$out/SDL3-LICENSE.txt"
 cp linux/cs_demo_ui_layer.json.in linux/install.sh LICENSE THIRD-PARTY-NOTICES.md "$out/"
-sed "s|{VERSION}|$version|; s|{REPO}|${GITHUB_REPOSITORY:-v-lima95/cs-demo-ui}|" docs/release-readme-linux.txt > "$out/README.txt"
+sed "s|{VERSION}|$version|; s|{REPO}|${GITHUB_REPOSITORY:-v-lima95/cs-demo-ui-linux}|" docs/release-readme-linux.txt > "$out/README.txt"
 
 # The window must start where SDL3 isn't installed, and nothing may need a newer glibc than CS2's runtime has.
 if objdump -p "$out/cs-demo-ui-window" | grep -E 'NEEDED +lib(SDL|stdc\+\+)'; then
