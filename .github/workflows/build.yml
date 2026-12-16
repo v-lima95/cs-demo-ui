@@ -30,9 +30,11 @@ jobs:
         id: pins
         run: |
           pin() { sed -n "s/^$1 *= *//p" tools/pins.txt; }
-          echo "go=$(pin go_toolchain)" >> "$GITHUB_OUTPUT"
-          echo "sdl3=$(pin sdl3)" >> "$GITHUB_OUTPUT"
-          echo "sdl3_sha256=$(pin sdl3_sha256)" >> "$GITHUB_OUTPUT"
+          {
+            echo "go=$(pin go_toolchain)"
+            echo "sdl3=$(pin sdl3)"
+            echo "sdl3_sha256=$(pin sdl3_sha256)"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Packages
         run: |
@@ -50,7 +52,8 @@ jobs:
           key: build-go-${{ runner.os }}-${{ steps.pins.outputs.go }}-${{ hashFiles('tools/**/go.sum') }}
           restore-keys: build-go-${{ runner.os }}-${{ steps.pins.outputs.go }}-
 
-      # Ubuntu 24.04 has no SDL3 package: the pinned release, built once, for the window's offscreen run.
+      # Ubuntu 24.04 has no SDL3 package: the pinned release, built once, for the window's offscreen run. Without X11
+      # or Wayland: the run needs only the offscreen driver.
       - name: SDL3 cache
         id: sdl3
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -72,7 +75,7 @@ jobs:
           cmake -S out/obj/sdl3 -B out/obj/sdl3/build -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$PWD/out/sdl3" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF \
             -DSDL_EXAMPLES=OFF -DSDL_AUDIO=OFF -DSDL_CAMERA=OFF -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF \
-            -DSDL_HIDAPI=OFF -DSDL_SENSOR=OFF -DSDL_POWER=OFF > /dev/null
+            -DSDL_HIDAPI=OFF -DSDL_SENSOR=OFF -DSDL_POWER=OFF -DSDL_UNIX_CONSOLE_BUILD=ON > /dev/null
           cmake --build out/obj/sdl3/build -j"$(nproc)" > /dev/null
           cmake --install out/obj/sdl3/build > /dev/null
 
