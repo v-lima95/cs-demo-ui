@@ -153,6 +153,7 @@ export const ruleSources = [
   `${plugin}/hud_speed_history.cpp`,
   `${plugin}/hud_panel_model.cpp`,
   `${plugin}/hud_weapon.cpp`,
+  "launcher/core/match_stats.cpp",
   "launcher/core/summary.cpp",
   "launcher/core/window_model.cpp",
   "launcher/core/events.cpp",

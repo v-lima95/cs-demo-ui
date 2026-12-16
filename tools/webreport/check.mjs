@@ -15,7 +15,7 @@
 //   --browser            also step 3; needs `npm run build:report-preview` in site/ and Playwright
 //   --history-only       compare only the history file (no rules.wasm); with --browser, read the demo in a bare
 //                        worker instead of the page
-//   --history-exe PATH   a hud-history built elsewhere (out\history\hud-history.exe); default: go build here
+//   --history-exe PATH   a hud-history built elsewhere (out/linux/hud-history); default: go build here
 //   --report-exe PATH    a report-native built elsewhere; default: built here with $CXX, else c++
 //   --index-csv PATH     also compare with rows hud_tests --index wrote for the one demo given
 //   --wasm DIR           the WebAssembly to check (default out/webreport)
@@ -64,10 +64,9 @@ function pin(name) {
 
 function nativeTools() {
   fs.mkdirSync(work, { recursive: true });
-  const exe = os.platform() === "win32" ? ".exe" : "";
   let history = option("--history-exe", "");
   if (!history) {
-    history = path.join(work, `hud-history${exe}`);
+    history = path.join(work, "hud-history");
     execFileSync("go", ["build", "-o", history, "."], {
       cwd: path.join(root, "tools", "history"),
       env: { ...process.env, GOTOOLCHAIN: pin("go_toolchain"), GOFLAGS: "-mod=readonly", CGO_ENABLED: "0" },
@@ -76,10 +75,10 @@ function nativeTools() {
   }
   let report = option("--report-exe", "");
   if (!report && !historyOnly) {
-    report = path.join(work, `report-native${exe}`);
+    report = path.join(work, "report-native");
     execFileSync(
       process.env.CXX || "c++",
-      [...ruleFlags.filter((f) => f !== "-Werror"), "-Itests", ...ruleSources, "tools/webreport/native_main.cpp", "tests/index_dump.cpp", "-o", report],
+      [...ruleFlags.filter((f) => f !== "-Werror"), "-Itests", ...ruleSources, "shared/posix_files.cpp", "tools/webreport/native_main.cpp", "tests/index_dump.cpp", "-o", report],
       { cwd: root, stdio: "inherit" },
     );
   }
