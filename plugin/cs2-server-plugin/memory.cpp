@@ -3,16 +3,9 @@
 #include <cctype>
 #include <cstdint>
 
-#ifdef _WIN32
-#include <windows.h>
-#ifdef HUD_MINIMAL
-#include "hud_memory_probe.h"
-#endif
-#else
 #include <unistd.h>
 #ifdef HUD_MINIMAL
 #include "hud_memory_probe.h"
-#endif
 #endif
 
 bool IsPlausiblePointer(const void* pointer) {
@@ -29,25 +22,7 @@ bool IsReadableMemory(const void* address, size_t size) {
         return false;
     }
 
-#ifdef _WIN32
-#ifdef HUD_MINIMAL
-    // cs-demo-ui: VirtualQuery costs ~1 ms per call in CS2's address space; probe under SEH (hud_memory_probe.h).
-    return HudProbeReadable(address, size);
-#endif
-    MEMORY_BASIC_INFORMATION info;
-    if (VirtualQuery(address, &info, sizeof(info)) == 0 || info.State != MEM_COMMIT) {
-        return false;
-    }
-
-    DWORD readableProtections = PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ |
-                                PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY;
-    if ((info.Protect & readableProtections) == 0 || (info.Protect & (PAGE_GUARD | PAGE_NOACCESS)) != 0) {
-        return false;
-    }
-
-    // The whole read has to stay inside the region VirtualQuery reported on.
-    return (uintptr_t)address + size <= (uintptr_t)info.BaseAddress + info.RegionSize;
-#elif defined(HUD_MINIMAL)
+#if defined(HUD_MINIMAL)
     // cs-demo-ui: one system call per probe instead of two, and no state shared between threads.
     return HudProbeReadable(address, size);
 #else

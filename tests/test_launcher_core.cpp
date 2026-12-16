@@ -7,47 +7,7 @@
 #include "config.h"
 #include "demo_kind.h"
 #include "history_cache.h"
-#include "journal.h"
 #include "vdf.h"
-
-TEST_CASE("journal round trip") {
-    Journal journal;
-    journal.gameRoot = "C:\\Users\\Zoë\\cs2\tcopy\\";
-    journal.gameinfoBefore = "bfcb4f96";
-
-    Journal parsed;
-    std::string error;
-    REQUIRE(ParseJournal(SerializeJournal(journal), &parsed, &error));
-    CHECK(parsed.gameRoot == journal.gameRoot);
-    CHECK(parsed.gameinfoBefore == journal.gameinfoBefore);
-    CHECK(SerializeJournal(journal).find('\t') == std::string::npos);
-}
-
-TEST_CASE("a journal an earlier launcher wrote still parses") {
-    Journal journal;
-    std::string error;
-    REQUIRE(
-        ParseJournal("cs-demo-ui session journal 1\n"
-                     "session 20261103-120000-42\n"
-                     "game_root C:\\\\Users\\\\Zoë\\\\cs2 copy\\\\\n"
-                     "gameinfo_before bfcb4f96\n"
-                     "gameinfo_after 0123abcd\n"
-                     "inserted_line \\t\\t\\tGame\\tcsgo/cs_demo_ui\\t// cs-demo-ui session 20261103-120000-42\n"
-                     "plugin_sha256 ff00\n",
-                     &journal, &error));
-    CHECK(journal.gameRoot == "C:\\Users\\Zoë\\cs2 copy\\");
-    CHECK(journal.gameinfoBefore == "bfcb4f96");
-}
-
-TEST_CASE("journal parsing rejects other files") {
-    Journal journal;
-    std::string error;
-    CHECK_FALSE(ParseJournal("", &journal, &error));
-    CHECK_FALSE(ParseJournal("hello\nsession 1\n", &journal, &error));
-    CHECK_FALSE(ParseJournal("cs-demo-ui session journal 1\nsession 1\n", &journal, &error));
-    CHECK(ParseJournal("cs-demo-ui session journal 1\r\ngame_root D:\\cs2\r\nfuture_key x\r\n", &journal, &error));
-    CHECK(journal.gameRoot == "D:\\cs2");
-}
 
 TEST_CASE("Steam libraries holding CS2, new and old libraryfolders.vdf") {
     const char* modern = R"("libraryfolders"
@@ -101,69 +61,11 @@ TEST_CASE("appmanifest installdir and broken VDF") {
     CHECK_FALSE(ParseVdf("}", &root, &error));
 }
 
-TEST_CASE("command lines split like the MSVC runtime") {
-    std::vector<std::wstring> arguments = SplitCommandLine(
-        L"\"C:\\Program Files\\cs2.exe\" -insecure +playdemo \"C:\\my demos\\a.dem\" a\\\\\"b c\" d\\e");
-    REQUIRE(arguments.size() == 6);
-    CHECK(arguments[0] == L"C:\\Program Files\\cs2.exe");
-    CHECK(arguments[1] == L"-insecure");
-    CHECK(arguments[3] == L"C:\\my demos\\a.dem");
-    CHECK(arguments[4] == L"a\\b c");
-    CHECK(arguments[5] == L"d\\e");
-}
-
-TEST_CASE("quoting round-trips through splitting") {
-    std::vector<std::wstring> samples = {
-        L"plain", L"with space", L"", L"quote\"inside", L"trailing\\", L"C:\\path with\\slash\\", L"back\\\\\"slash"};
-    std::wstring commandLine = L"prog.exe";
-    for (const std::wstring& sample : samples) {
-        commandLine += L" " + QuoteArgument(sample);
-    }
-    std::vector<std::wstring> arguments = SplitCommandLine(commandLine);
-    REQUIRE(arguments.size() == samples.size() + 1);
-    for (size_t i = 0; i < samples.size(); i++) {
-        CHECK(arguments[i + 1] == samples[i]);
-    }
-    CHECK(QuoteArgument(L"C:\\demos\\a.dem", true) == L"\"C:\\demos\\a.dem\"");
-}
-
-TEST_CASE("-insecure must be its own argument") {
-    CHECK(HasArgument(L"cs2.exe -novid -insecure", L"-insecure"));
-    CHECK(HasArgument(L"\"C:\\x\\cs2.exe\" -insecure +playdemo \"a b.dem\"", L"-insecure"));
-    CHECK_FALSE(HasArgument(L"cs2.exe -novid", L"-insecure"));
-    CHECK_FALSE(HasArgument(L"cs2.exe -INSECURE", L"-insecure"));
-    CHECK_FALSE(HasArgument(L"cs2.exe +playdemo \"C:\\x -insecure\\a.dem\"", L"-insecure"));
-    CHECK_FALSE(HasArgument(L"\"C:\\-insecure\\cs2.exe\"", L"-insecure"));
-    CHECK_FALSE(HasArgument(L"C:\\-insecure", L"-insecure"));
-}
-
-TEST_CASE("the command line CS2 starts with") {
-    std::wstring commandLine =
-        Cs2CommandLine(L"C:\\Program Files\\cs2.exe", L"C:\\my demos\\a.dem", {L"-sw", L"x y"}, true);
-    CHECK(commandLine ==
-          L"\"C:\\Program Files\\cs2.exe\" -insecure -novid +cl_demo_predict 2 +playdemo "
-          L"\"C:\\my demos\\a.dem\" -sw \"x y\"");
-    CHECK(HasArgument(commandLine, kInsecure));
-    std::vector<std::wstring> arguments = SplitCommandLine(commandLine);
-    REQUIRE(arguments.size() == 9);
-    CHECK(arguments[6] == L"C:\\my demos\\a.dem");
-    CHECK(arguments[8] == L"x y");
-    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {}, false) == L"\"cs2.exe\" -insecure -novid +playdemo \"a.dem\"");
-    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {L"+cl_demo_predict", L"0"}, true) ==
-          L"\"cs2.exe\" -insecure -novid +playdemo \"a.dem\" +cl_demo_predict 0");
-    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {L"+CL_Demo_Predict", L"0"}, true) ==
-          L"\"cs2.exe\" -insecure -novid +playdemo \"a.dem\" +CL_Demo_Predict 0");
-    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {L"+cl_demo_predict 1"}, true) ==
-          L"\"cs2.exe\" -insecure -novid +playdemo \"a.dem\" \"+cl_demo_predict 1\"");
-    CHECK(SetsConvar({L"+cl_demo_predict_x", L"1"}, kDemoPredict) == false);
+TEST_CASE("a TrueView setting of the player's own wins") {
+    CHECK_FALSE(SetsConvar({L"+cl_demo_predict_x", L"1"}, kDemoPredict));
     CHECK(SetsConvar({L"-sw", L"+cl_demo_predict"}, kDemoPredict));
-}
-
-TEST_CASE("CS:GO command line") {
-    std::wstring commandLine = CsgoCommandLine(L"D:\\csgo legacy\\csgo.exe", L"C:\\my demos\\a.dem", {L"-sw", L"x y"});
-    CHECK(commandLine ==
-          L"\"D:\\csgo legacy\\csgo.exe\" -insecure -novid +playdemo \"C:\\my demos\\a.dem\" -sw \"x y\"");
-    CHECK(HasArgument(commandLine, kInsecure));
+    CHECK(SetsConvar({L"+CL_Demo_Predict", L"0"}, kDemoPredict));
+    CHECK(SetsConvar({L"+cl_demo_predict 1"}, kDemoPredict));
 }
 
 TEST_CASE("which game a demo is for") {
@@ -188,7 +90,7 @@ TEST_CASE("demo paths must be basic Latin") {
     CHECK_FALSE(IsBasicLatin(L"C:\\\u0434\u0435\u043c\u043e\\a.dem"));
 }
 
-TEST_CASE("hud-launcher.ini") {
+TEST_CASE("cs-demo-ui.ini") {
     LauncherConfig config = ParseLauncherConfig(
         "\xEF\xBB\xBF# comment\r\n; other comment\r\nGame = \"D:\\cs2 copy\"\r\nbroken line\r\nother = "
         "1\r\nPLAYER=off\r\n");

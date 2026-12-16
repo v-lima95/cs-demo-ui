@@ -1,5 +1,0 @@
-// Saira Semi Condensed: SIL Open Font License 1.1, from google/fonts. See THIRD-PARTY-NOTICES.md.
-#include "hud_fonts_resources.h"
-
-IDR_HUD_FONT_BOLD RCDATA "SairaSemiCondensed-Bold.ttf"
-IDR_HUD_FONT_SEMIBOLD RCDATA "SairaSemiCondensed-SemiBold.ttf"

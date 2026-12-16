@@ -25,6 +25,7 @@
 #include "config.h"
 #include "demo_kind.h"
 #include "events.h"
+#include "files.h"
 #include "game.h"
 #include "history_cache.h"
 #include "hud_contract.h"
@@ -34,7 +35,6 @@
 #include "player.h"
 #include "status.h"
 #include "summary.h"
-#include "win_files.h"
 
 namespace fs = std::filesystem;
 
@@ -47,7 +47,7 @@ pthread_t g_mainThread;
 
 constexpr size_t kHistoryFilesKept = 5;
 constexpr int kNoRepairCode = 3;
-constexpr const char* kCheckedCs2Version = "1.42.0.1";  // launcher/src/main.cpp's
+constexpr const char* kCheckedCs2Version = "1.42.0.1";
 
 void SayAs(const char* kind, const std::string& text) {
     if (g_isEvents) {
@@ -62,8 +62,6 @@ void SayLine(const std::string& text) { SayAs(kEventStep, text); }
 
 void SayError(const std::string& text) { SayAs(kEventRefused, "Error: " + text); }
 
-// Where the two launchers do the same, the lines are the Windows one's (launcher/src/main.cpp), so the window reads
-// alike on both.
 constexpr const char* kNoWholeDemo = "No steps or summary this time, and the graph starts empty after a seek.";
 
 std::string StartingLine(const std::vector<std::string>& extra) {
@@ -496,7 +494,6 @@ class LogTail {
     bool hasSaidNoLayer_ = false;
 };
 
-// As launcher/src/main.cpp's SaySummary.
 void SaySummary(const std::string& historyFile, const FollowChoice& follow, const std::string& demo,
                 const std::string& data) {
     uint64_t steamId = follow.steamId;
@@ -619,7 +616,7 @@ std::string SharedFolders(const std::string& home, const std::vector<std::string
     return shared;
 }
 
-// With --wait, as the Windows launcher's WaitWhileBlocked: false when stopped meanwhile.
+// With --wait: false when stopped meanwhile.
 template <typename IsBlocked>
 bool WaitWhile(const IsBlocked& isBlocked, const std::string& reason) {
     SayAs(kEventWait, reason);

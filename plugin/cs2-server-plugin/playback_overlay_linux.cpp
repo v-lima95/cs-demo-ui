@@ -1,5 +1,3 @@
-#ifndef _WIN32
-
 #include <dlfcn.h>
 
 #include <atomic>
@@ -196,4 +194,3 @@ void SetPlaybackPanelState(const PlaybackState& state) {
     PushPanelState();
 }
 
-#endif

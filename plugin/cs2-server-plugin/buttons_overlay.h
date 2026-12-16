@@ -26,11 +26,6 @@ bool ButtonsOverlayHandleMouseWheel(float x, float y, float notches);
 
 void ButtonsOverlayCancelDrag();
 
-#ifdef _WIN32
-void ButtonsOverlayDrawFrame(float width, float height);
-
-bool ButtonsOverlayIsMouseBusy();
-#else
 // Looks up the panel's exports in the Vulkan layer and replays the current state into it. Returns false when an
 // export is missing.
 bool ButtonsOverlayConnectLayer(void* layerLib);
@@ -40,4 +35,3 @@ void ButtonsOverlayDisconnectLayer();
 void ButtonsOverlayUpdateHighlight(bool isMouseUsable, float x, float y);
 
 bool ButtonsOverlayIsMouseBusy(float x, float y);
-#endif

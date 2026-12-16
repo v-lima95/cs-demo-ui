@@ -128,24 +128,24 @@ TEST_CASE("window: the score leads the summary, its numbers stay out of the log"
 }
 
 TEST_CASE("window: refusals, stops and what's left behind") {
-    SessionView refused = Feed({{kEventRefused, "Not starting: demo not found: C:\\x.dem"}});
+    SessionView refused = Feed({{kEventRefused, "Not starting: demo not found: /home/a/x.dem"}});
     refused.Finish(1);
     std::vector<WindowRow> rows = OutcomeRows(refused, "CS2", false);
     REQUIRE(rows.size() == 1);
     CHECK(rows[0].mark == RowMark::Problem);
-    CHECK(rows[0].text == "Demo not found: C:\\x.dem");
-    CHECK(ProgressRows(Feed({{kEventRefused, "Error: hud-csgo.dll is missing next to hud-launcher.exe."}}), "CS:GO")[0]
-              .text == "hud-csgo.dll is missing next to hud-launcher.exe.");
+    CHECK(rows[0].text == "Demo not found: /home/a/x.dem");
+    CHECK(ProgressRows(Feed({{kEventRefused, "Error: libserver.so is missing next to cs-demo-ui."}}), "CS2")[0].text ==
+          "libserver.so is missing next to cs-demo-ui.");
 
     SessionView blocked = Feed({{kEventRunning, "CS2 is running"},
-                                {kEventRefused, "Error: Windows Smart App Control blocked server.dll."},
+                                {kEventRefused, "Error: CS2 didn't load the HUD."},
                                 {kEventClosed, "CS2 closed. Cleaning up."},
-                                {kEventClean, "Clean: no cs-demo-ui files or lines are left in C:\\cs2."}});
+                                {kEventClean, "Clean: no cs-demo-ui files or lines are left in /games/cs2."}});
     blocked.Finish(1);
     rows = OutcomeRows(blocked, "CS2", false);
     REQUIRE(rows.size() == 1);
     CHECK(rows[0].mark == RowMark::Problem);
-    CHECK(rows[0].text == "Windows Smart App Control blocked server.dll.");
+    CHECK(rows[0].text == "CS2 didn't load the HUD.");
 
     SessionView stopped =
         Feed({{kEventWait, "CS2 is already open. Close it first."}, {kEventStep, "Stopped before CS2 started."}});

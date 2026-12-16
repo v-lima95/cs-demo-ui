@@ -70,9 +70,6 @@ std::string CsvField(std::string text) {
 
 }  // namespace
 
-// C4062: an enumerator a switch leaves out.
-#pragma warning(push)
-#pragma warning(error : 4062)
 DemoSummary SummarizeBursts(const std::vector<HudIndexedBurst>& bursts, float tickInterval) {
     DemoSummary s;
     float interval = HudTickIntervalOrDefault(tickInterval);
@@ -134,7 +131,6 @@ DemoSummary SummarizeBursts(const std::vector<HudIndexedBurst>& bursts, float ti
     s.medianCounterStrafingMs = Median(counterTooEarly);
     return s;
 }
-#pragma warning(pop)
 
 std::string SummaryOwner(const std::string& name) {
     if (name.empty()) {

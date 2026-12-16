@@ -14,15 +14,9 @@
 #include "hud_dev.h"
 #endif
 
-#ifdef _WIN32
-#define SCHEMA_SYSTEM_LIB_NAME "schemasystem.dll"
-#define CLIENT_SCHEMA_SCOPE_NAME "client.dll"
-#define SERVER_SCHEMA_SCOPE_NAME "server.dll"
-#else
 #define SCHEMA_SYSTEM_LIB_NAME "libschemasystem.so"
 #define CLIENT_SCHEMA_SCOPE_NAME "libclient.so"
 #define SERVER_SCHEMA_SCOPE_NAME "libserver.so"
-#endif
 
 // No schema class of the game comes near that many fields, a larger count means the pointer isn't a class info.
 constexpr int MAX_SCHEMA_FIELD_COUNT = 4096;

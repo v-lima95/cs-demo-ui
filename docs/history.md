@@ -5,7 +5,7 @@ After any seek (replay buttons, CS2's timeline, a round skip, a switch of player
 ## Sources
 
 1. **What was watched:** the last 32 seconds (2,048 ticks at 64/s) of what the panel took, kept across seeks ([`hud_history_store.h`](../plugin/cs2-server-plugin/hud_history_store.h), `HudRetention`). A seek back into that window replays the graph's samples and the shot tracker's calls in order, so markers, the last burst and its timing come back exactly.
-2. **The history file:** `hud-launcher.exe` runs `hud-history.exe` (next to it) in the background while CS2 loads. It reads the demo once (7 to 9 s for 400 to 460 MB on its own, about 20 s while CS2 loads) and writes every player's state on every tick. Any seek or switch of player then has the 10 seconds before it.
+2. **The history file:** `cs-demo-ui` runs `hud-history` (next to it) in the background while CS2 loads. It reads the demo once (7 to 9 s for 400 to 460 MB on its own, about 20 s while CS2 loads) and writes every player's state on every tick. Any seek or switch of player then has the 10 seconds before it.
 
 Once lined up, the file wins; watched ticks fill only ticks it lacks, or everything without a file. Right after a seek CS2 drops a frame or two and shows the tick before's state; the file has the demo's own value. The file also feeds the live panel: while it follows the player's clock ([measurement-spec.md](measurement-spec.md), Which tick), and for every live shot's facts from the shot table.
 
@@ -173,7 +173,7 @@ Checked on 4 demos against a scratch extractor of every frame's base, angle and 
 
 ### No network code
 
-demoinfocs-golang can also read a live CSTV broadcast over HTTP. One check in its `NewParser` (was it given a broadcast reader?) links Go's `net/http`, dialler included, into any program using the parser. [`tools/history/build.ps1`](../tools/history/build.ps1) builds `hud-history.exe` without it:
+demoinfocs-golang can also read a live CSTV broadcast over HTTP. One check in its `NewParser` (was it given a broadcast reader?) links Go's `net/http`, dialler included, into any program using the parser. [`tools/history/build.sh`](../tools/history/build.sh) builds `hud-history` without it:
 
 - verifies every module against `go.sum` (`go mod verify`) and `pkg/demoinfocs/parser.go` against its SHA-256;
 - removes exactly the import and the three-line check from a copy of the module and builds against the copy through its own `go.mod` (`-modfile` with a `replace`), so `tools/history/go.mod` stays the plain pin;
@@ -206,9 +206,10 @@ Proof: finding 36. A rebuild takes 0.3 to 3 ms, once per seek; keeping the watch
 
 A run logs the whole graph and shot tracker (`hud-graph.csv`, every sample with its float bits) on chosen ticks (`HUD_DEV_GRAPH_DUMPS`) and on each rebuild; [`tools/compare_graph.py`](../tools/compare_graph.py) compares two runs tick by tick. Data: `m4/history-proof`. To rerun:
 
+Both runs were made with the Windows test bench, since removed: `HUD_CSV=1`, `HUD_HISTORY_FILE=<demo>.hudhist`, `HUD_DEV_GRAPH_DUMPS="129780:8,130300:8"` and, for the run with seeks, `HUD_DEV_EXEC="demo_gototick 127309"`. Then:
+
 ```bash
-powershell -NoProfile -File tools/testbench.ps1 -Demo <demo> -Csv -HistoryFile <demo>.hudhist -GraphDumps "129780:8,130300:8" -Exec "demo_gototick 127309"
-python -I tools/compare_graph.py watched-graph.csv seeks-graph.csv --restores --speed-tolerance 0.001 --reference <demo>.reference.csv
+python3 -I tools/compare_graph.py watched-graph.csv seeks-graph.csv --restores --speed-tolerance 0.001 --reference <demo>.reference.csv
 ```
 
 Expected differences: watching takes a new weapon a tick before the demo has it (finding 8), and a frame the watched run didn't draw has no speed. The file has the demo's values on both.

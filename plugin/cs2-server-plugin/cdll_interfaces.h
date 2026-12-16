@@ -19,9 +19,7 @@ abstract_class IDemoPlayer {
     virtual void _Unknown_001(void) = 0;
     // The Itanium ABI gives the virtual destructor two vtable slots where MSVC uses one, so every slot from here on
     // is one later on Linux than on Windows. The :xxx comments are the Windows slots; add 1 for Linux.
-#if !defined(_WIN32)
     virtual void* _Unknown_Linux_002(void) = 0;
-#endif
     virtual int GetDemoStartTick(void) = 0;  //: 002 returns the engine tick at which demo playback started
     virtual int GetDemoTick(void) = 0;       //: 003
     // Byte-identical to GetDemoTick on Linux; MSVC's linker folds the two, which is why on Windows this slot and the

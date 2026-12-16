@@ -5,7 +5,7 @@
   python -I tools/compare_reference.py match.reference.csv run1.csv [run2.csv ...] [--shots match.shots.csv]
                                        [--json summary.json]
 
-Each row of a hud-ticks.csv log (HUD_CSV=1, tools/testbench.ps1 -Csv) is joined with the reference's row of its player
+Each row of a hud-ticks.csv log (HUD_CSV=1) is joined with the reference's row of its player
 and server tick. Checks:
 
   speed          within 1 u/s or 1% (networked) / 3% (position deltas) on >= 99% of eligible ticks

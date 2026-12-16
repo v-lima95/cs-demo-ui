@@ -1,6 +1,6 @@
 # Linux
 
-The panel in the native Linux CS2, on Vulkan. CS2 demos only: the CS:GO plugin and Smart App Control's part are Windows'. Everything else in the [guide](how-to-use.md) applies, the window included. This fork publishes the Linux release; Windows releases are [kauffinger/cs-demo-ui](https://github.com/kauffinger/cs-demo-ui/releases)'s.
+The panel in the native Linux CS2, on Vulkan, for CS2 demos. Using it: the [guide](how-to-use.md). On Windows, use [kauffinger/cs-demo-ui](https://github.com/kauffinger/cs-demo-ui/releases), the project this one started from.
 
 ## Install
 
@@ -27,7 +27,7 @@ The release is built by [`release-linux.yml`](../.github/workflows/release-linux
 
 ## Use
 
-Open **cs-demo-ui** from the menu, or open a `.dem` file with it: the window works as on Windows ([Watch a demo](how-to-use.md#watch-a-demo)). **Open demo…** starts in the last demo's folder, at first in CS2's `replays`.
+Open **cs-demo-ui** from the menu, or open a `.dem` file with it ([Watch a demo](how-to-use.md#watch-a-demo)). **Open demo…** starts in the last demo's folder, at first in CS2's `replays`.
 
 From a terminal:
 
@@ -41,18 +41,18 @@ Start Steam first and close CS2: cs-demo-ui starts it with `-insecure`, as CS2 c
 
 `~/.config/cs-demo-ui/cs-demo-ui.ini` can set `game`, `player` and `recordings`.
 
-## How it differs from Windows
+## How it works
 
-| | Windows | Linux |
-|---|---|---|
-| Drawing | The plugin hooks Direct3D 11 | A Vulkan layer, `libcs_demo_ui_vulkan_layer.so`, builds the ImGui frame and calls the plugin to draw in it ([`hud_layer_bridge.h`](../plugin/cs2-server-plugin/hud_layer_bridge.h)) |
-| Mouse | Window procedure | SDL event filter ([`overlay_linux.cpp`](../plugin/cs2-server-plugin/overlay_linux.cpp)) |
-| Reading the game's memory safely | SEH | `process_vm_readv` |
-| Launcher | `launcher/src` | [`launcher/linux`](../launcher/linux), with the same `launcher/core` |
-| Window | `cs-demo-ui.exe`, Direct3D 11 | `cs-demo-ui-window`, SDL3, the same drawing ([`window_ui.cpp`](../launcher/window/window_ui.cpp)) |
-| Starting CS2 | `cs2.exe` | Steam Linux Runtime (sniper) and `cs2.sh`, as CS Demo Manager does |
+| | |
+|---|---|
+| Drawing | A Vulkan layer, `libcs_demo_ui_vulkan_layer.so`, builds the ImGui frame and calls the plugin to draw in it ([`hud_layer_bridge.h`](../plugin/cs2-server-plugin/hud_layer_bridge.h)) |
+| Mouse | SDL event filter ([`overlay_linux.cpp`](../plugin/cs2-server-plugin/overlay_linux.cpp)) |
+| Reading the game's memory safely | `process_vm_readv` |
+| Launcher | [`launcher/linux`](../launcher/linux), with [`launcher/core`](../launcher/core) ([launcher/README.md](../launcher/README.md)) |
+| Window | `cs-demo-ui-window`, SDL3 ([`window_ui.cpp`](../launcher/window/window_ui.cpp)) |
+| Starting CS2 | Steam Linux Runtime (sniper) and `cs2.sh`, as CS Demo Manager does |
 
-Like on Windows, a session adds one line to `gameinfo.gi` and the folder `game/csgo/cs_demo_ui`, and removes both when CS2 closes. After a crash the next start, or `--restore`, does.
+A session adds one line to `gameinfo.gi` and the folder `game/csgo/cs_demo_ui`, and removes both when CS2 closes. After a crash the next start, or `--restore`, does.
 
 ## If no panel shows
 

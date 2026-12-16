@@ -8,11 +8,7 @@
 #include "memory.h"
 #include "plugin.h"
 
-#ifdef _WIN32
-#define ENGINE_LIB_NAME "engine2.dll"
-#else
 #define ENGINE_LIB_NAME "libengine2.so"
-#endif
 
 // The member of the game resource service holding the entity system isn't pinned: every pointer up to this offset is
 // tried until one looks like an entity system, see IsEntitySystem.

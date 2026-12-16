@@ -4,11 +4,8 @@
 #include <cmath>
 #include <cstring>
 #include <utility>
-#ifdef _WIN32
-#include <share.h>
-#elif defined(__linux__)
-#include "win_files.h"
-#endif
+
+#include "files.h"
 
 static const char kMagic[8] = {'H', 'U', 'D', 'H', 'I', 'S', 'T', '\0'};
 constexpr uint32_t kHeaderSize = 96;
@@ -62,13 +59,7 @@ static std::string FixedString(const uint8_t* p, int size) {
     return std::string((const char*)p, length);
 }
 
-static bool Seek(std::FILE* file, int64_t offset) {
-#ifdef _WIN32
-    return _fseeki64(file, offset, SEEK_SET) == 0;
-#else
-    return fseeko(file, (off_t)offset, SEEK_SET) == 0;
-#endif
-}
+static bool Seek(std::FILE* file, int64_t offset) { return fseeko(file, (off_t)offset, SEEK_SET) == 0; }
 
 HudFileRecord HudDecodeHistoryRecord(const uint8_t* bytes, uint32_t version) {
     HudFileRecord record;
@@ -176,21 +167,9 @@ void HudHistoryFile::Close() {
     kicks_.clear();
 }
 
-bool HudHistoryFile::Open(const char* path, std::string* error) {
-#ifdef _WIN32
-    return Read(_fsopen(path, "rb", _SH_DENYNO), error);
-#else
-    return Read(std::fopen(path, "rb"), error);
-#endif
-}
+bool HudHistoryFile::Open(const char* path, std::string* error) { return Read(std::fopen(path, "rb"), error); }
 
-#ifdef _WIN32
-bool HudHistoryFile::Open(const wchar_t* path, std::string* error) {
-    return Read(_wfsopen(path, L"rb", _SH_DENYNO), error);
-}
-#elif defined(__linux__)
 bool HudHistoryFile::Open(const wchar_t* path, std::string* error) { return Open(Narrow(path).c_str(), error); }
-#endif
 
 bool HudHistoryFile::Read(std::FILE* file, std::string* error) {
     Close();

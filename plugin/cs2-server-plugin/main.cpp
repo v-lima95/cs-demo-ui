@@ -36,12 +36,6 @@
 #include "voice_activity.h"
 #include "vtable.h"
 #include "websocket.h"
-#ifdef _WIN32
-#include <windows.h>
-#define SERVER_LIB_PATH "\\csgo\\bin\\win64\\server.dll"
-#define CLIENT_LIB_NAME "client.dll"
-#define CLIENT_LIB_PATH "\\csgo\\bin\\win64\\" CLIENT_LIB_NAME
-#else
 #include <unistd.h>
 
 #include <csignal>
@@ -49,7 +43,6 @@
 #define SERVER_LIB_PATH "/csgo/bin/linuxsteamrt64/libserver.so"
 #define CLIENT_LIB_NAME "libclient.so"
 #define CLIENT_LIB_PATH "/csgo/bin/linuxsteamrt64/" CLIENT_LIB_NAME
-#endif
 
 using nlohmann::json;
 using std::string;
@@ -453,9 +446,6 @@ void AssertInsecureParameterIsPresent() {
 // Dev builds only: when CSDM_WAIT_FOR_DEBUGGER is set, the first CreateInterface call waits for a debugger to attach.
 #ifdef CSDM_DEV_COMMANDS
 static bool IsDebuggerAttached() {
-#ifdef _WIN32
-    return IsDebuggerPresent();
-#else
     // TracerPid is the pid of the process ptrace-attached to this one (gdb), 0 when there is none.
     FILE* status = fopen("/proc/self/status", "r");
     if (status == NULL) {
@@ -472,7 +462,6 @@ static bool IsDebuggerAttached() {
     fclose(status);
 
     return tracerPid != 0;
-#endif
 }
 
 static void WaitForDebuggerIfRequested() {
@@ -485,18 +474,10 @@ static void WaitForDebuggerIfRequested() {
 
     Log("CSDM_WAIT_FOR_DEBUGGER is set, waiting for a debugger to attach to the game");
     while (!IsDebuggerAttached()) {
-#ifdef _WIN32
-        Sleep(100);
-#else
         usleep(100 * 1000);
-#endif
     }
 
-#ifdef _WIN32
-    __debugbreak();
-#else
     raise(SIGTRAP);
-#endif
 }
 #endif
 

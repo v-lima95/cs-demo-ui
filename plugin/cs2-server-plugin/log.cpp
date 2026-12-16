@@ -3,9 +3,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
-#ifndef _WIN32
 #include <dlfcn.h>
-#endif
 
 #include "color.h"
 #include "log_file.h"
@@ -45,12 +43,6 @@ void PluginError(const char* message, ...) {
     char dialogMessage[1024 + 32] = {};
     snprintf(dialogMessage, sizeof(dialogMessage), "%s\n\nAborting.", buf);
 
-#ifdef _WIN32
-    // The SDK's Plat_FatalError logs and exits without a dialog.
-    // We want a dialog, so we use the SDK's message box function and exit.
-    Plat_MessageBox("CS Demo Manager", dialogMessage);
-    Plat_ExitProcess(EXIT_FAILURE);
-#else
     // The SDK has no message box on Linux, so we use SDL to show one.
     void* sdlLib = dlopen(SDL_LIB_NAME, RTLD_NOW | RTLD_NOLOAD);
     if (sdlLib != NULL) {
@@ -60,5 +52,4 @@ void PluginError(const char* message, ...) {
         }
     }
     Plat_FatalError("CSDM: %s\n\nAborting.", buf);
-#endif
 }

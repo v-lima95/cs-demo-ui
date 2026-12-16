@@ -42,7 +42,7 @@ function run(command, commandArgs, options = {}) {
   return execFileSync(command, commandArgs, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], ...options });
 }
 
-// history.wasm: the steps of tools/history/build.ps1, for GOOS=js.
+// history.wasm: the steps of tools/history/build.sh, for GOOS=js.
 function buildHistory() {
   const history = path.join(root, "tools", "history");
   const toolchain = pin("go_toolchain");
@@ -53,8 +53,8 @@ function buildHistory() {
     '\t"github.com/markus-wa/demoinfocs-golang/v6/pkg/demoinfocs/cstv"\n',
     "\tif _, ok := demostream.(*cstv.Reader); ok {\n\t\tcfg.Format = config.FormatCSTVBroadcast\n\t}\n\n",
   ];
-  if (!fs.readFileSync(path.join(history, "build.ps1"), "utf8").includes(parserSha256)) {
-    throw new Error("tools/history/build.ps1 patches another parser.go: bring build.mjs in line");
+  if (!fs.readFileSync(path.join(history, "build.sh"), "utf8").includes(parserSha256)) {
+    throw new Error("tools/history/build.sh patches another parser.go: bring build.mjs in line");
   }
   const env = {
     ...process.env,

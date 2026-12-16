@@ -1,6 +1,8 @@
 # CS:GO plugin
 
-The counter-strafe panel in CS:GO. Upstream's CS:GO server plugin (`main.cpp`, `utils.*`, `plugin.h`, `cdll_int.h`,
+The counter-strafe panel in CS:GO, from the time this project also ran on Windows. It isn't built: the code is kept
+for a port to CS:GO's Linux build, which would need a Linux build of these files and a way to draw in place of the
+Direct3D 9 hooks below. Upstream's CS:GO server plugin (`main.cpp`, `utils.*`, `plugin.h`, `cdll_int.h`,
 `game_ui.h`, copied from CS Demo Manager's `csgo-server-plugin` at cdb45a82) plus `hud_csgo.cpp`, which reads the
 spectated player each tick and draws the panel with ImGui on Direct3D 9. The panel's own code is
 `plugin/cs2-server-plugin`'s (`hud_panel.cpp` and what it needs), built here for 32-bit with CS:GO's weapon table.
@@ -35,23 +37,16 @@ punch model is unchecked for CS:GO), graph history after seeks, the menu, saved 
   `spec_autodirector 0` before `spec_player <number>` (numbers only; a name does nothing). The panel finds the
   player by the camera's position in their eyes; the one already followed may trail by up to 72 units.
 
-- **Build:** `tools\build.ps1` builds it, or `powershell -NoProfile -ExecutionPolicy Bypass -File csgo-plugin\build.ps1`
-  alone: `out\csgo-plugin-Release\hud-csgo.dll` (32-bit, static runtime, no WebSocket client). hl2sdk's csgo branch
-  is the submodule `deps\hl2sdk`; json and ImGui come from the CS2 plugin's. `make_project.py` writes the project
-  from upstream's CS:GO project.
-- **Run:** `hud-launcher <CS:GO demo>` ([launcher](../launcher/README.md#csgo-demos)). By hand: copy the DLL as
-  `csgo\addons\cs_demo_ui.dll` with a `cs_demo_ui.vdf` naming `addons/cs_demo_ui`, and start CS:GO with
-  `-insecure +playdemo <demo>`. The plugin deletes the `.vdf` itself. `hud_csgo.log` appears next to `csgo.exe`,
-  and with `HUD_CSV=1` in the environment `hud_csgo.csv` (a row per tick shown), `hud_csgo_shots.csv` (a row per
-  judged shot), `hud_csgo_timing.csv` (a burst's timing once known) and screenshots once a burst's timing is known
-  or after a hit, at most one a second and 60 a run.
-- **Test runs:** `hud_csgo_script.txt` next to `csgo.exe` holds console commands the plugin sends one by one;
-  `hud_wait N` waits for tick N, `hud_shot NAME` saves the frame as `hud_shot_NAME.bmp` (a window capture is black
-  while the display sleeps), `hud_sleep MS` waits, `hud_now CMD` sends a command with no wait after it (key presses),
-  `hud_unhide NAME` makes a development-only variable settable (`weapon_accuracy_logging`, finding 65).
-- The launcher starts `csgo.exe` as app 4465480 (`SteamAppId`), so it uses the player's CS:GO Legacy config. Started
-  by hand without it, CS:GO runs as app 730 (its `steam.inf`) and writes the Steam account's CS2 cfg folder: back it
-  up first with `tools\ingame\steamcfg.ps1`.
+- **What it ran with:** a 32-bit Windows DLL (`hud-csgo.dll`, static runtime, no WebSocket client) built against
+  hl2sdk's csgo branch, the submodule `deps/hl2sdk`, with json and ImGui from the CS2 plugin's. The launcher copied it
+  as `csgo/addons/cs_demo_ui.dll` with a `cs_demo_ui.vdf` naming `addons/cs_demo_ui` and started CS:GO with
+  `-insecure +playdemo <demo>`; the plugin deleted the `.vdf` itself. The last version with that build is in git
+  history, before the commit that removed Windows support.
+- **Test runs:** `hud_csgo_script.txt` next to the game holds console commands the plugin sends one by one;
+  `hud_wait N` waits for tick N, `hud_shot NAME` saves the frame as `hud_shot_NAME.bmp`, `hud_sleep MS` waits,
+  `hud_now CMD` sends a command with no wait after it (key presses), `hud_unhide NAME` makes a development-only
+  variable settable (`weapon_accuracy_logging`, finding 65). With `HUD_CSV=1` it writes `hud_csgo.csv`,
+  `hud_csgo_shots.csv` and `hud_csgo_timing.csv`.
 
 What the port had to learn is in the comments of `hud_csgo.cpp`: the Direct3D functions need detours, part of
 hl2sdk's client and engine interfaces doesn't match the final game, and the spectated player comes from the camera

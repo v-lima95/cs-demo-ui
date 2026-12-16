@@ -12,13 +12,13 @@ git -C ../upstream/cs-demo-manager subtree split --prefix=cs2-server-plugin orig
 git subtree pull --prefix=plugin ../upstream/cs-demo-manager split/cs2-server-plugin
 ```
 
-1. Conflicts, almost always in `main.cpp`: keep upstream's version, re-apply the hook points below.
+1. Conflicts, almost always in `main.cpp`: keep upstream's version, re-apply the hook points below. Upstream's Windows files (`build.ps1`, `cs2-server-plugin.sln`, the `.vcxproj` files, `hud_fonts.rc`, `overlay_windows.cpp`, `playback_overlay_windows.cpp`, `tools/dump-vtable-windows.py`) and its `#ifdef _WIN32` branches come back as conflicts or additions: delete them again, this project builds for Linux only.
 2. Update `.gitmodules` if upstream added or moved submodules (the split doesn't carry it).
 3. Set `upstream_commit` in `tools/pins.txt` and run `python -I tools/third_party.py notices` (CI checks `THIRD-PARTY-NOTICES.md`).
 
 ## Rules
 
-- New code goes in new `hud_*` files; build settings in `hud.props`.
+- New code goes in new `hud_*` files; build settings in `hud.mk`.
 - Upstream files get only small hook points under `#ifdef HUD_MINIMAL` (`#else` keeps a replaced upstream line).
 - Fixes useful to CSDM go upstream as PRs from the plain fork `kauffinger/cs-demo-manager`. One is ready, unsent: restoring `gameinfo.gi` when `-insecure` is missing.
 
@@ -28,27 +28,23 @@ Where a subtree pull can conflict; keep it current.
 
 | File | Change |
 |---|---|
-| `cs2-server-plugin.vcxproj` | One line: `<Import Project="hud.props" …/>` before `Microsoft.Cpp.targets` |
 | `main.cpp` | `#ifndef HUD_MINIMAL` around the commands CSDM forces on the player's settings: `demo_ui_mode 0` and `spec_usenumberkeys_nobinds 1` queued in `Connect`, `sv_cheats 1` at each playback start |
 | `main.cpp` | `HookFrameStageNotify` patches the wrapper from `HudFrameHook` (hud_frame_hook.cpp) into the slot instead of `NewFrameStageNotify` (`#else`: upstream's `PatchVTableEntry` line). The wrapper checks the frame stage (unhooks if implausible), then calls `NewFrameStageNotify`, `HudOnFrameStart` at the frame's start, `HudOnRenderStart` at `FRAME_RENDER_START`, and `HudOnNetworkUpdate` at `FRAME_NET_UPDATE_POSTDATAUPDATE_END` |
 | `main.cpp` | `Connect` calls `HudRemoveSessionLine` (hud_gameinfo.cpp) instead of `RestoreGameinfoFile`, and `AssertInsecureParameterIsPresent` calls it before quitting: only the launcher's line goes, and a leftover line can't load the plugin twice |
 | `schema.h` | Unguarded (a macro list can't hold `#ifdef`): `#include "hud_schema_fields.h"`, `HUD_SCHEMA_FIELDS(X)` last in `SCHEMA_FIELDS` (all HUD fields optional), `AreRequiredSchemaFieldsMissing()` declared |
 | `schema.cpp` | Unguarded: `ResolveSchemaFields` notes a schema found without a required field (`AreRequiredSchemaFieldsMissing`, for the panel's "this CS2 needs a newer cs-demo-ui"). Guarded: a field `HudIsFieldHidden` names (the `HUD_DEV_HIDE_FIELD` environment variable, hud_dev.cpp, test runs only) counts as not found |
 | `player_controllers.cpp` | `SPECTATED_PLAYER_REFRESH_FRAMES` is 1 (8 upstream) |
-| `buttons_overlay.cpp` | The Windows `ButtonsOverlayDrawFrame`, mouse handlers and `ButtonsOverlayIsMouseBusy` hand over at their top to hud_overlay.cpp: the HUD's panels take the buttons panel's place, position (`csdm_buttons_overlay_pos`), scale and opacity. `ButtonsOverlayCancelDrag` also calls `HudOverlayCancelDrag`. New `ButtonsOverlayHandleMouseWheel` (body guarded) calls `HudOverlayMouseWheel` |
-| `buttons_overlay.h` | Unguarded: declares `ButtonsOverlayHandleMouseWheel` |
 | `user_commands.cpp` | `HandleUserCommand` passes each decoded command to `HudKeysOnCommand` (hud_keys.cpp), which stores keys by the server tick they ran on, with the command's prediction offset (`MergeUserCmdPredictionOffset`, a copy of the walk to the buttons) |
 | `net_messages.cpp` | The unserialize hook also finds `CMsgTEFireBullets` (id 452) and passes each to `HudOnFireBulletsMessage` (hud_events.h). It installs when only that message is found (`#else`: upstream's `if` line); the log says whether it did |
-| `memory.cpp` | On Windows, `IsReadableMemory` probes under SEH (`hud_memory_probe.cpp`) instead of `VirtualQuery`, which cost ~1 ms per call in CS2. On Linux, `hud_memory_probe_linux.cpp` |
+| `memory.cpp` | `IsReadableMemory` probes with `hud_memory_probe_linux.cpp` (one system call, no shared state) |
 | `overlay_linux.cpp` | The layer's path; the SDL filter passes the cursor, the wheel and the window's closing to the HUD; the game folder reaches the layer before the first frame |
 | `sdl.h`, `overlay.h` | Unguarded: three event types and `SDL_GetWindowSize`; the cursor functions declared for the HUD on Linux too |
 | `vulkan-layer/vulkan_overlay.cpp` | `BuildFrame` calls the HUD (vulkan-layer/hud_layer.cpp) in the buttons panel's place, `LoadFontOnce` loads its fonts, `IsOverlayVisible` keeps one frame after hiding. On Linux `hud_buttons_overlay_linux.cpp` replaces `buttons_overlay.cpp` |
-| `overlay_windows.cpp` | `InitializeImGui` calls `HudLoadFonts` (hud_fonts.cpp) after `LoadOverlayFont`: the embedded Saira Semi Condensed faces. Unguarded: `WM_MOUSEWHEEL` goes to `ButtonsOverlayHandleMouseWheel` first (the graph's zoom) |
 | `settings.cpp` | `GetSettings` calls `HudWriteSettings`, and `ApplySettings` ends with `HudReadSettings` (hud_convars.cpp, hud_settings.h) |
 
-`plugin/LICENSE`: upstream's MIT licence, kept at upstream's root. The Linux `Makefile` is upstream's; `hud.mk` beside it builds the HUD from its lists ([docs/linux.md](docs/linux.md)).
+`plugin/LICENSE`: upstream's MIT licence, kept at upstream's root. The `Makefile` is upstream's; `hud.mk` beside it builds the HUD from its lists ([docs/development.md](docs/development.md)). `plugin/AGENTS.md` and `plugin/tools/README.md` are upstream's docs, about upstream's repository and both its platforms.
 
-`csgo-plugin/` holds copies of upstream's CS:GO plugin files from `cdb45a82`, outside the subtree: a sync doesn't touch them ([csgo-plugin/README.md](csgo-plugin/README.md)).
+`csgo-plugin/` holds copies of upstream's CS:GO plugin files from `cdb45a82`, outside the subtree: a sync doesn't touch them. Kept for a later Linux port, not built ([csgo-plugin/README.md](csgo-plugin/README.md)).
 
 ## Release age
 

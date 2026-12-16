@@ -1,17 +1,5 @@
 #include "window_ui.h"
 
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#else
-#include "window_fonts_linux.h"
-#endif
-
 #include <algorithm>
 #include <cstdio>
 #include <iterator>
@@ -20,6 +8,7 @@
 #include "hud_draw.h"
 #include "hud_fonts_resources.h"
 #include "imgui.h"
+#include "window_fonts_linux.h"
 
 static ImFont* g_semiBold = nullptr;
 static ImFont* g_bold = nullptr;
@@ -55,44 +44,6 @@ static void Drawn(const char* kind, const std::string& text) {
     }
 }
 
-#ifdef _WIN32
-static bool FindEmbeddedFont(int id, void** data, int* size) {
-    HMODULE module = nullptr;
-    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                            (LPCWSTR)&SetUpWindowFonts, &module)) {
-        return false;
-    }
-    HRSRC resource = FindResourceW(module, MAKEINTRESOURCEW(id), RT_RCDATA);
-    HGLOBAL handle = resource != nullptr ? LoadResource(module, resource) : nullptr;
-    *data = handle != nullptr ? LockResource(handle) : nullptr;
-    *size = resource != nullptr ? (int)SizeofResource(module, resource) : 0;
-    return *data != nullptr && *size > 0;
-}
-
-static void ReadWindowsFont(const wchar_t* name, std::string* bytes) {
-    wchar_t folder[MAX_PATH] = {};
-    UINT length = GetWindowsDirectoryW(folder, MAX_PATH);
-    if (length == 0 || length >= MAX_PATH) {
-        return;
-    }
-    std::wstring path = std::wstring(folder) + L"\\Fonts\\" + name;
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
-                              FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
-        return;
-    }
-    LARGE_INTEGER size = {};
-    if (GetFileSizeEx(file, &size) && size.QuadPart > 0 && size.QuadPart < (64LL << 20)) {
-        bytes->resize((size_t)size.QuadPart);
-        DWORD read = 0;
-        if (!ReadFile(file, bytes->data(), (DWORD)bytes->size(), &read, nullptr) || read != bytes->size()) {
-            bytes->clear();
-        }
-    }
-    CloseHandle(file);
-}
-#endif
-
 static ImFont* LoadFace(int id) {
     void* data = nullptr;
     int size = 0;
@@ -114,15 +65,9 @@ static ImFont* LoadFace(int id) {
 }
 
 void SetUpWindowFonts() {
-#ifdef _WIN32
-    ReadWindowsFont(L"segoeui.ttf", &g_segoe);
-    ReadWindowsFont(L"msyh.ttc", &g_yahei);
-    ReadWindowsFont(L"seguisym.ttf", &g_symbol);
-#else
     ReadSystemFont("sans-serif", &g_segoe);
     ReadSystemFont("sans-serif:lang=zh-cn", &g_yahei);
     ReadSystemFont("sans-serif:charset=2713", &g_symbol);
-#endif
     g_semiBold = LoadFace(IDR_HUD_FONT_SEMIBOLD);
     g_bold = LoadFace(IDR_HUD_FONT_BOLD);
     if (g_semiBold == nullptr) {

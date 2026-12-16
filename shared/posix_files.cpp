@@ -1,4 +1,4 @@
-// win_files.h on Linux. Paths are UTF-8 on disk, UTF-32 in std::wstring.
+// files.h on Linux. Paths are UTF-8 on disk, UTF-32 in std::wstring.
 
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -11,8 +11,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "files.h"
 #include "hud_contract.h"
-#include "win_files.h"
 
 static_assert(sizeof(wchar_t) == 4);
 

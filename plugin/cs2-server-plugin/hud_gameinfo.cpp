@@ -3,9 +3,9 @@
 #include <fstream>
 #include <sstream>
 
+#include "files.h"
 #include "gameinfo_session.h"
 #include "log.h"
-#include "win_files.h"
 
 void HudRemoveSessionLine(const std::string& gameDirectory) {
     std::string path = gameDirectory + "/csgo/gameinfo.gi";

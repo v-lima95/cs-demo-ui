@@ -14,7 +14,7 @@ The manifest is the shot report's. Filters on the player's duels, each any by de
   --demo NAME                            only these demos (file names without .dem; repeatable)
 
 Output goes to <out>/watch/<name>/: hard links to the demos (or copies), each with the <demo>.dem.json the plugin
-plays, list.csv and README.txt. Drag a demo from there onto hud-launcher.exe. The originals get no .json.
+plays, list.csv and README.txt. Open a demo from there with cs-demo-ui. The originals get no .json.
 
 Ticks are the server's; the demo's own run a few ticks ahead, which --before covers.
 """
@@ -199,7 +199,7 @@ def main(argv=None):
     (folder / "README.txt").write_text(
         f"Watch list: {args.player}, first shot {args.first}, result {args.result}, opened {args.opened}, "
         f"weapons {args.weapons}. {len(chosen)} duel(s), in list.csv.\n\n"
-        "Drag a .dem from this folder onto hud-launcher.exe. The plugin follows the .dem.json next to it: it jumps\n"
+        "Open a .dem from this folder with cs-demo-ui. The plugin follows the .dem.json next to it: it jumps\n"
         f"to {args.before:g} s before each duel, spectates the {args.pov}, plays the first shot at {args.slowmo:g}x"
         + (", pauses after it (resume with the demo controls, Shift+F2)" if args.pause else "")
         + ", and pauses at the end of the last duel.\n"

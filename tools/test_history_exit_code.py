@@ -14,8 +14,8 @@ class HistoryExitCodeInSync(unittest.TestCase):
         history = read(ROOT / "tools" / "history" / "main_cli.go")
         written = re.search(r"errors\.Is\(err,\s*errNoRepair\)\s*\{\s*os\.Exit\((\d+)\)", history)
         self.assertTrue(written, "errNoRepair's os.Exit not found in tools/history/main_cli.go")
-        expected = re.search(r"\bkHistoryNoRepairCode\s*=\s*(\d+)\s*;", read(ROOT / "launcher" / "src" / "main.cpp"))
-        self.assertTrue(expected, "kHistoryNoRepairCode not found in launcher/src/main.cpp")
+        expected = re.search(r"\bkNoRepairCode\s*=\s*(\d+)\s*;", read(ROOT / "launcher" / "linux" / "main.cpp"))
+        self.assertTrue(expected, "kNoRepairCode not found in launcher/linux/main.cpp")
         self.assertEqual(written.group(1), expected.group(1))
         self.assertIn(f"exit code {written.group(1)} when it plays as it is", history)
 
