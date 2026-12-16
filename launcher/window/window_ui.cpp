@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <iterator>
 #include <string>
 
 #include "hud_draw.h"
@@ -852,6 +853,67 @@ static std::string Joined(const std::vector<std::string>& parts) {
     return text;
 }
 
+// Every shot of the bad-shot guns by speed band: the accurate ones by their share of max speed, then the rest.
+static void DrawShotBands(const WindowStats& st, int core, int accurate) {
+    static constexpr ImU32 kGreenSoft = IM_COL32(163, 227, 91, 170);
+    const struct {
+        const char* name;
+        const char* range;
+        int count;
+        ImU32 color;
+    } rows[] = {{"PERFECT",
+                 "30\xE2\x80\x93"
+                 "34% speed",
+                 st.Get("core_accurate_perfect"), kGreen},
+                {"ACCURATE MOVING",
+                 "3\xE2\x80\x93"
+                 "30%",
+                 st.Get("core_accurate_moving"), kGreenSoft},
+                {"STATIC",
+                 "0\xE2\x80\x93"
+                 "3%",
+                 st.Get("core_accurate_static"), kInk},
+                {"INACCURATE", "moving, in air or recovering", core - accurate, kRed}};
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    float width = ImGui::GetContentRegionAvail().x;
+    ImGui::PushFont(g_semiBold, kBody);
+    float rowHeight = ImGui::GetTextLineHeight() + Px(10.f);
+    float percentColumn = ImGui::CalcTextSize("100%").x;
+    float countColumn = ImGui::CalcTextSize("0000").x;
+    ImGui::PopFont();
+    ImGui::Dummy(ImVec2(0.f, Px(4.f)));
+    for (size_t i = 0; i < std::size(rows); i++) {
+        ImVec2 at = ImGui::GetCursorScreenPos();
+        float top = at.y + Px(5.f);
+        ImGui::PushFont(g_bold, kBody);
+        draw->AddText(ImVec2(at.x, top), rows[i].color, rows[i].name);
+        float nameWidth = ImGui::CalcTextSize(rows[i].name).x;
+        float nameHeight = ImGui::GetTextLineHeight();
+        std::string count = std::to_string(rows[i].count);
+        float countWidth = ImGui::CalcTextSize(count.c_str()).x;
+        float countRight = at.x + width - percentColumn - Px(24.f);
+        draw->AddText(ImVec2(countRight - countWidth, top), kInk, count.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(g_semiBold, kSmall);
+        float rangeHeight = ImGui::GetTextLineHeight();
+        draw->PushClipRect(at, ImVec2(countRight - countColumn, at.y + rowHeight), true);
+        draw->AddText(ImVec2(at.x + nameWidth + Px(10.f), top + (nameHeight - rangeHeight) * 0.7f), kMuted,
+                      rows[i].range);
+        draw->PopClipRect();
+        ImGui::PopFont();
+        ImGui::PushFont(g_semiBold, kBody);
+        std::string percent = std::to_string(ScorePercent(rows[i].count, core)) + "%";
+        draw->AddText(ImVec2(at.x + width - ImGui::CalcTextSize(percent.c_str()).x, top), kSoft, percent.c_str());
+        ImGui::PopFont();
+        if (i + 1 < std::size(rows)) {
+            HudLine(draw, ImVec2(at.x, at.y + rowHeight), ImVec2(at.x + width, at.y + rowHeight),
+                    IM_COL32(255, 255, 255, 16), Px(1.f));
+        }
+        ImGui::Dummy(ImVec2(width, rowHeight));
+        Drawn("band", std::string(rows[i].name) + " " + count + " " + percent);
+    }
+}
+
 static void DrawStats(const SessionView& session) {
     const WindowStats& st = session.stats;
     if (!st.isKnown) {
@@ -910,22 +972,14 @@ static void DrawStats(const SessionView& session) {
     int core = st.Get("core_shots");
     if (core > 0) {
         int accurate = st.Get("core_shots_accurate");
+        ImGui::Dummy(ImVec2(0.f, Px(4.f)));
         Words(g_semiBold, kBody, kInk,
-              std::to_string(accurate) + " of " + std::to_string(core) + " shots accurate (" +
-                  std::to_string(ScorePercent(accurate, core)) + "%)");
-        if (accurate > 0) {
-            auto band = [&](const char* key, const char* name, const char* range) {
-                int count = st.Get(key);
-                return std::to_string(count) + " " + name + " (" + std::to_string(ScorePercent(count, accurate)) +
-                       "%, " + range + ")";
-            };
-            Words(g_semiBold, kSmall, kSoft,
-                  Joined({band("core_accurate_static", "static", "up to 3% of max speed"),
-                          band("core_accurate_moving", "moving", "3 to 30%"),
-                          band("core_accurate_perfect", "perfect", "30 to 34%")}));
-        }
+              std::to_string(ScorePercent(accurate, core)) + "% accurate \xC2\xB7 " + std::to_string(accurate) +
+                  " of " + std::to_string(core) + " shots");
         Words(g_semiBold, kSmall, kMuted,
               "Every shot of the rifles and the Desert Eagle, the guns of \xE2\x97\x81 BAD SHOT \xE2\x96\xB7");
+        DrawShotBands(st, core, accurate);
+        ImGui::Dummy(ImVec2(0.f, Px(6.f)));
     }
     int bad = st.Get("bad_duel_shots");
     Words(g_semiBold, kSmall, kSoft,
