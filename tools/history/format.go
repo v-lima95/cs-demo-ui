@@ -11,7 +11,7 @@ import (
 // The history file hud_history_file.h reads. Layout and versions: docs/history.md.
 const (
 	fileMagic             = "HUDHIST\x00"
-	fileVersion           = 9
+	fileVersion           = 10
 	headerSize            = 112
 	headerShotCountAt     = 88
 	headerShotEntrySizeAt = 92
@@ -95,7 +95,9 @@ type fileHeader struct {
 type playerEntry struct {
 	steamID         uint64
 	controllerIndex uint32
-	name            string
+	// Version 10: the team on the first and the last tick in the match, 2 T, 3 CT, 0 unknown.
+	firstTeam, lastTeam uint8
+	name                string
 }
 
 type record struct {
@@ -298,6 +300,8 @@ func writeFile(w io.Writer, header fileHeader, players []playerEntry, records []
 		clear(entry)
 		binary.LittleEndian.PutUint64(entry[0:], player.steamID)
 		binary.LittleEndian.PutUint32(entry[8:], player.controllerIndex)
+		entry[12] = player.firstTeam
+		entry[13] = player.lastTeam
 		putString(entry[16:16+nameSize], player.name)
 		if _, err := buffered.Write(entry); err != nil {
 			return err

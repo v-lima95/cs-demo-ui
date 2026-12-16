@@ -22,6 +22,10 @@ inline constexpr const char* kEventBreakdown = "breakdown";
 inline constexpr const char* kEventPractise = "practise";
 inline constexpr const char* kEventPooled = "pooled";
 inline constexpr const char* kEventRecordings = "recordings";
+inline constexpr const char* kEventStat = "stat";
+inline constexpr const char* kEventPreviewYou = "preview-you";
+inline constexpr const char* kEventPreviewPlayer = "preview-player";
+inline constexpr const char* kEventPreviewReady = "preview-ready";
 
 inline constexpr const char* kCommandStop = "stop";
 inline constexpr const char* kCommandYes = "yes";

@@ -1296,3 +1296,20 @@ had no dashed limit line to check them against, since a dead player holds no gun
   (`m4\panel-steps\game`, shot e1). Then ◁ TICK twice with the history file: before, "graph starts at tick 172129:
   nothing known before it" and an empty graph; now 1,280 ticks from the file, 14 shot markers, the shots and the line
   back. With watched ticks only, the graph came back before too.
+
+### 75. The window's match stats and preview match the shot report
+
+Prototype, 16 Dec 2026. The window lists a demo's players before it plays, and after CS2 closes shows the followed
+player's match, both counted from the history file ([`match_stats.cpp`](../launcher/core/match_stats.cpp)): kills,
+deaths and their flags from the kill table, shots and hits taken from the records on ticks in the match, shots that
+hit an enemy from the shot table, first shots by weapon from the HUD's burst index. The file's version 10 adds each
+player's team. Nothing is measured anew; the counts are checked against the shot report, which reads the demo on its
+own.
+
+- **Offline, 2 demos** (FURIA vs Spirit, Dust II; a matchmaking demo), all 20 players: kills, deaths, shots, shots that
+  hit an enemy, headshot kills, first shots and accurate first shots equal the shot report's `players.csv` and
+  `shots.csv` for every player, 140 of 140 values.
+- **Preview:** a player's deaths count every death in the match, falls and the bomb too, as the report counts; the
+  first draft left those out and read donk 28–17 instead of 28–18.
+- **Not yet:** an in-game run through the window.
+

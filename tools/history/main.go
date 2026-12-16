@@ -474,6 +474,12 @@ func (c *collector) onFrameDone() {
 			t.notePunch(player, tick, r.pawnIndex)
 			if c.isMatchStarted && !state.IsWarmupPeriod() {
 				r.flags |= recordInMatch
+				if team := player.Team; team == common.TeamTerrorists || team == common.TeamCounterTerrorists {
+					if t.entry.firstTeam == 0 {
+						t.entry.firstTeam = uint8(team)
+					}
+					t.entry.lastTeam = uint8(team)
+				}
 			}
 			t.records[i] = r
 			if player.Name != "" {

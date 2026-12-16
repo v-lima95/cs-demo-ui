@@ -1,0 +1,111 @@
+#include <doctest/doctest.h>
+
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "history_test_file.h"
+#include "hud_history_file.h"
+#include "match_stats.h"
+#include "window_model.h"
+
+namespace {
+
+HudFileKill Kill(int tick, int killer, int victim, int round, uint16_t flags) {
+    HudFileKill kill;
+    kill.tick = tick;
+    kill.killer = killer;
+    kill.victim = victim;
+    kill.round = round;
+    kill.flags = flags;
+    kill.distance = 500.f;
+    kill.weapon = "AK-47";
+    return kill;
+}
+
+std::vector<TestPlayer> MatchPlayers() {
+    std::vector<HudFileRecord> records(10);
+    for (HudFileRecord& record : records) {
+        record.isPresent = true;
+        record.isAlive = true;
+    }
+    std::vector<HudFileRecord> shooting = records;
+    shooting[2].shots = 1;
+    shooting[5].isHit = true;
+    shooting[6].shots = 1;
+    shooting[6].isInMatch = false;
+    return {{1, 1, "ct player", shooting, kHudTeamCt, kHudTeamT},
+            {2, 2, "t player", records, kHudTeamT, kHudTeamCt},
+            {3, 3, "coach", records, 0, 0}};
+}
+
+std::vector<HudFileKill> MatchKills() {
+    return {Kill(101, 0, 1, 0, 0),  // warmup: left out
+            Kill(103, 0, 1, 1, kHudKillInMatch | kHudKillHeadshot), Kill(107, 1, 0, 2, kHudKillInMatch),
+            Kill(108, -1, 0, 2, kHudKillInMatch)};  // a fall
+}
+
+}  // namespace
+
+TEST_CASE("match stats: kills, deaths, opening duels, shots and hits taken in the match") {
+    std::string path =
+        WriteTestFile("hud_test_match_stats.hudhist", TestFileBytes(100, 10, MatchPlayers(), {}, MatchKills()));
+    HudHistoryFile file;
+    std::string error;
+    REQUIRE_MESSAGE(file.Open(path.c_str(), &error), error);
+    MatchStats stats = SummarizeMatch(file, 0, {});
+    CHECK(stats.rounds == 2);
+    CHECK(stats.kills == 1);
+    CHECK(stats.deaths == 2);
+    CHECK(stats.headshots == 1);
+    CHECK(stats.openingKills == 1);
+    CHECK(stats.openingDeaths == 1);
+    CHECK(stats.shots == 1);
+    CHECK(stats.shotsHitEnemy == -1);
+    CHECK(stats.hitsTaken == 1);
+    CHECK(stats.killDistanceMeters == 13);
+
+    std::vector<PreviewPlayer> players = PreviewPlayers(file);
+    REQUIRE(players.size() == 2);
+    CHECK(players[0].name == "ct player");
+    CHECK(players[0].team == kHudTeamCt);
+    CHECK(players[0].kills == 1);
+    CHECK(players[0].deaths == 2);
+    CHECK(players[1].name == "t player");
+    CHECK(players[1].kills == 1);
+    CHECK(players[1].deaths == 1);
+    std::remove(path.c_str());
+}
+
+TEST_CASE("match stats: a preview line and a stat line read back in the window") {
+    PreviewPlayer player;
+    player.steamId = 76561198000000000ull;
+    player.team = kHudTeamT;
+    player.kills = 21;
+    player.deaths = 18;
+    player.assists = 7;
+    player.name = "a name with spaces";
+    PreviewPlayer back;
+    REQUIRE(ParsePreviewPlayerLine(PreviewPlayerLine(player), &back));
+    CHECK(back.steamId == player.steamId);
+    CHECK(back.team == kHudTeamT);
+    CHECK(back.assists == 7);
+    CHECK(back.name == "a name with spaces");
+
+    MatchStats stats;
+    stats.kills = 3;
+    stats.shotsHitEnemy = -1;
+    stats.weapons.push_back({7, "AK-47", 10, 8});
+    SessionView view;
+    for (const std::string& line : MatchStatLines(stats)) {
+        view.Apply({kEventStat, line});
+    }
+    CHECK(view.stats.isKnown);
+    CHECK(view.stats.Get("kills") == 3);
+    CHECK(view.stats.Get("shots_hit_enemy", 0) == -1);
+    CHECK(view.stats.Get("missing", 5) == 5);
+    REQUIRE(view.stats.weapons.size() == 1);
+    CHECK(view.stats.weapons[0].name == "AK-47");
+    CHECK(view.stats.weapons[0].accurate == 8);
+    CHECK(view.log.empty());
+}

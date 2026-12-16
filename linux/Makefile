@@ -15,7 +15,7 @@ core = $(foreach name,$(1),$(ROOT)/launcher/core/$(name).cpp)
 FLAGS = -std=c++17 -Wall -Wextra -Wno-unknown-pragmas -DHUD_MINIMAL=1 -I$(ROOT)/launcher/core \
 	-I$(ROOT)/launcher/linux -I$(ROOT)/shared -I$(PLUGIN) -MMD -MP
 
-COMMON = $(call core,command_line config demo_kind events history_cache player status summary vdf) \
+COMMON = $(call core,command_line config demo_kind events history_cache match_stats player status summary vdf) \
 	$(call hud,history_file shot_index kills shots recovery game_shot fire_bullets weapon velocity hits playback \
 	settings player_clock history_store live_shot tally follow panel_model speed_history) \
 	$(wildcard $(ROOT)/shared/*.cpp)

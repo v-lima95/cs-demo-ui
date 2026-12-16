@@ -173,6 +173,9 @@ TEST_CASE("history file: reads tools/history's fixture field by field") {
     CHECK(file.Flags() == kHudHistoryShotTable);
     CHECK(file.MapName() == "de_ancient");
     REQUIRE(file.PlayerCount() == 3);
+    CHECK(file.Players()[0].firstTeam == kHudTeamCt);
+    CHECK(file.Players()[0].lastTeam == kHudTeamT);
+    CHECK(file.Players()[1].firstTeam == 0);
     CHECK(file.PlayerSteamId(0) == 76561198246607476ULL);
     CHECK(file.PlayerControllerIndex(0) == 9);
     CHECK(file.PlayerName(0) == "b1t");
@@ -464,7 +467,7 @@ TEST_CASE("history file: version 9's kick table, read back as format.go writes i
     std::string path = WriteTestFile("hud_test_kicks.hudhist",
                                      TestFileBytes(100, 10, shooting, {shot}, {kill}, kHudHistoryFileVersion, kicks));
     REQUIRE_MESSAGE(file.Open(path.c_str(), &error), error);
-    CHECK(file.Version() == 9);
+    CHECK(file.Version() == kHudHistoryFileVersion);
     CHECK(file.HasShotTable());
     CHECK(file.Kills().size() == 1);
     REQUIRE(file.HasKickTable());

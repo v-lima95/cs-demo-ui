@@ -158,8 +158,9 @@ if [ -x "$built/cs-demo-ui-window" ]; then
     cp "$built/cs-demo-ui-window" "$app/"
     dump=$box/window-dump.txt
     window() {
+        # A demo opens on its players first; AUTOPLAY presses Play once they're read.
         SDL_VIDEO_DRIVER=offscreen HUD_DEV_WINDOW_DUMP=$dump HUD_DEV_WINDOW_PICTURE=$PWD/out/linux-check-window.bmp \
-            timeout 60 "$app/cs-demo-ui-window" "$@"
+            HUD_DEV_WINDOW_AUTOPLAY=1 timeout 60 "$app/cs-demo-ui-window" "$@"
     }
     phase() { head -1 "$dump" 2>/dev/null | cut -f4; }
     PLAY_SECONDS=3 window "$demos/partida é.dem" > "$box/window-out" 2>&1 &

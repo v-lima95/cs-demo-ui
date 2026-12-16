@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "events.h"
+#include "match_stats.h"
 
 struct WindowScore {
     int accurate = 0;
@@ -17,6 +18,22 @@ struct WindowScore {
 
 bool ParseScore(const std::string& text, WindowScore* score);
 int ScorePercent(int part, int whole);
+
+struct WindowWeapon {
+    std::string name;
+    int firstShots = 0;
+    int accurate = 0;
+};
+
+// The followed player's match, from the "stat" events (match_stats.h).
+struct WindowStats {
+    bool isKnown = false;
+    std::vector<std::pair<std::string, int>> values;
+    std::vector<WindowWeapon> weapons;
+
+    int Get(const char* key, int missing = 0) const;
+    void Apply(const std::string& line);
+};
 
 struct SessionView {
     enum class History { None, Reading, Ready, Off };
@@ -40,6 +57,12 @@ struct SessionView {
     std::string pooled;
     std::string breakdown;
     bool hasScore = false;
+    WindowStats stats;
+    // --preview: the demo's players, and the signed-in account's SteamID64.
+    std::vector<PreviewPlayer> previewPlayers;
+    uint64_t previewYou = 0;
+    bool isPreviewReady = false;
+    std::string previewMap;
     WindowScore score;
     bool isFinished = false;
     int exitCode = -1;

@@ -12,6 +12,8 @@
 #include "window_fonts_linux.h"
 #endif
 
+#include <algorithm>
+#include <cstdio>
 #include <string>
 
 #include "hud_draw.h"
@@ -354,7 +356,7 @@ static const char* FollowWord(FollowMode mode) {
     }
 }
 
-static float DrawFollow(WindowUi* ui, UiResult* result) {
+[[maybe_unused]] static float DrawFollow(WindowUi* ui, UiResult* result) {
     float right = LineRight();
     PushText(g_semiBold, kSmall, kMuted);
     ImGui::AlignTextToFramePadding();
@@ -670,6 +672,274 @@ static void DrawAbout(WindowUi* ui) {
     Words(g_semiBold, kSmall, kSoft, ui->about);
 }
 
+// --- Preview: the demo's players before it plays ---
+
+static const char* TeamLabel(int team) {
+    return team == kHudTeamCt ? "STARTED CT" : team == kHudTeamT ? "STARTED T" : "PLAYERS";
+}
+
+static std::string PreviewName(const SessionView& session, const PreviewPlayer& player) {
+    std::string name = player.name.empty() ? "?" : player.name;
+    if (player.steamId != 0 && player.steamId == session.previewYou) {
+        name += " (you)";
+    }
+    return name;
+}
+
+static void DrawPreview(WindowUi* ui, UiResult* result) {
+    const SessionView& session = *ui->session;
+    if (!session.isPreviewReady) {
+        for (const std::string& refusal : session.refusals) {
+            Row(RowMark::Problem, refusal);
+        }
+        if (!session.isFinished) {
+            Row(RowMark::Busy, "Reading the demo's players");
+            Words(g_semiBold, kSmall, kMuted, "About 10 s for a whole match. CS2 reuses what's read.");
+        } else if (session.refusals.empty()) {
+            Row(RowMark::Warning, "The players couldn't be read. Play follows you when you're in the demo.");
+        }
+        return;
+    }
+    if (session.previewPlayers.empty()) {
+        Row(RowMark::Warning, "No players in this demo's match.");
+        return;
+    }
+    std::vector<int> teams;
+    for (const PreviewPlayer& player : session.previewPlayers) {
+        if (std::find(teams.begin(), teams.end(), player.team) == teams.end()) {
+            teams.push_back(player.team);
+        }
+    }
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    ImVec2 origin = ImGui::GetCursorScreenPos();
+    float width = ImGui::GetContentRegionAvail().x;
+    float gap = Px(24.f);
+    int columns = teams.size() >= 2 ? 2 : 1;
+    float columnWidth = (width - gap * (float)(columns - 1)) / (float)columns;
+    ImGui::PushFont(g_bold, kLabel);
+    float labelHeight = ImGui::GetTextLineHeight() + Px(8.f);
+    ImGui::PopFont();
+    ImGui::PushFont(g_semiBold, kBody);
+    float rowHeight = ImGui::GetTextLineHeight() + Px(10.f);
+    ImGui::PopFont();
+    float bottom = origin.y;
+    for (size_t t = 0; t < teams.size(); t++) {
+        // A third group (team unknown) goes under the first column.
+        int column = columns == 2 ? (int)(t % 2) : 0;
+        float x = origin.x + (float)column * (columnWidth + gap);
+        float y = origin.y;
+        if (t >= 2) {
+            y = bottom + Px(10.f);
+        }
+        ImGui::PushFont(g_bold, kLabel);
+        draw->AddText(ImVec2(x, y), kMuted, TeamLabel(teams[t]));
+        const char* kd = "K \xE2\x80\x93 D \xC2\xB7 A";
+        draw->AddText(ImVec2(x + columnWidth - ImGui::CalcTextSize(kd).x, y), kMuted, kd);
+        ImGui::PopFont();
+        Drawn("label", TeamLabel(teams[t]));
+        y += labelHeight;
+        HudLine(draw, ImVec2(x, y - Px(3.f)), ImVec2(x + columnWidth, y - Px(3.f)), kLine, Px(1.f));
+        for (size_t i = 0; i < session.previewPlayers.size(); i++) {
+            const PreviewPlayer& player = session.previewPlayers[i];
+            if (player.team != teams[t]) {
+                continue;
+            }
+            ImGui::PushID((int)i);
+            ImGui::SetCursorScreenPos(ImVec2(x, y));
+            bool canPick = player.steamId != 0;
+            bool isClicked = ImGui::InvisibleButton("player", ImVec2(columnWidth, rowHeight));
+            bool isHovered = canPick && ImGui::IsItemHovered();
+            bool isSelected = canPick && player.steamId == ui->selected;
+            std::string name = PreviewName(session, player);
+            Drawn(isSelected ? "player-selected" : "player", name);
+            if (isClicked && canPick) {
+                result->action = UiAction::PreviewPick;
+                result->index = (int)i;
+            }
+            if (isHovered) {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            }
+            ImGui::PushFont(g_semiBold, kBody);
+            float textTop = y + Px(5.f);
+            std::string score = std::to_string(player.kills) + " \xE2\x80\x93 " + std::to_string(player.deaths) +
+                                " \xC2\xB7 " + std::to_string(player.assists);
+            float scoreWidth = ImGui::CalcTextSize(score.c_str()).x;
+            ImU32 color = !canPick ? kMuted : isSelected || isHovered ? kInk : kSoft;
+            float nameLeft = x + Px(10.f);
+            draw->PushClipRect(ImVec2(nameLeft, y), ImVec2(x + columnWidth - scoreWidth - Px(10.f), y + rowHeight),
+                               true);
+            draw->AddText(ImVec2(nameLeft, textTop), color, name.c_str());
+            draw->PopClipRect();
+            draw->AddText(ImVec2(x + columnWidth - scoreWidth, textTop), isSelected ? kInk : kMuted, score.c_str());
+            ImGui::PopFont();
+            if (isSelected) {
+                HudFillRect(draw, ImVec2(x, y + Px(5.f)), ImVec2(x + Px(2.f), y + rowHeight - Px(5.f)), kGreen);
+            }
+            ImGui::PopID();
+            y += rowHeight;
+        }
+        bottom = std::max(bottom, y);
+    }
+    ImGui::SetCursorScreenPos(ImVec2(origin.x, bottom + Px(6.f)));
+    ImGui::Dummy(ImVec2(width, Px(1.f)));
+    bool hasBots = std::any_of(session.previewPlayers.begin(), session.previewPlayers.end(),
+                               [](const PreviewPlayer& player) { return player.steamId == 0; });
+    Words(g_semiBold, kSmall, kMuted,
+          hasBots ? "Pick who the camera follows. Bots can't be picked." : "Pick who the camera follows.");
+}
+
+static void DrawPreviewFooter(WindowUi* ui, UiResult* result) {
+    const SessionView& session = *ui->session;
+    bool canPlay = session.isPreviewReady || session.isFinished;
+    if (canPlay) {
+        if (Link("Play", true)) {
+            result->action = UiAction::PreviewPlay;
+        }
+        NextLink("Back");
+    }
+    if (Link("Back")) {
+        result->action = UiAction::Back;
+    }
+    if (!canPlay) {
+        return;
+    }
+    std::string who = "nobody";
+    if (ui->selected == 0 && !session.isPreviewReady) {
+        who = "you, when you're in the demo";
+    }
+    for (const PreviewPlayer& player : session.previewPlayers) {
+        if (player.steamId != 0 && player.steamId == ui->selected) {
+            who = PreviewName(session, player);
+        }
+    }
+    std::string text = "Camera follows " + who;
+    float right = LineRight();
+    float textWidth = TextWidth(g_semiBold, kSmall, text.c_str());
+    ImGui::SameLine(std::max(ImGui::GetCursorPosX(), right - textWidth));
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + Px(2.f));
+    PushText(g_semiBold, kSmall, kMuted);
+    ImGui::TextUnformatted(text.c_str());
+    PopText();
+    Drawn("text", text);
+}
+
+// --- The followed player's match, after CS2 closes ---
+
+static std::string Ratio(int part, int whole) {
+    if (whole <= 0) {
+        return std::to_string(part) + ".00";
+    }
+    char text[16];
+    snprintf(text, sizeof(text), "%.2f", (double)part / whole);
+    return text;
+}
+
+static void Section(const char* label) {
+    ImGui::Dummy(ImVec2(0.f, Px(12.f)));
+    PushText(g_bold, kLabel, kMuted);
+    ImGui::TextUnformatted(label);
+    PopText();
+    Drawn("label", label);
+    Rule();
+    ImGui::Dummy(ImVec2(0.f, Px(2.f)));
+}
+
+static std::string Joined(const std::vector<std::string>& parts) {
+    std::string text;
+    for (const std::string& part : parts) {
+        text += (text.empty() ? "" : "  \xC2\xB7  ") + part;
+    }
+    return text;
+}
+
+static void DrawStats(const SessionView& session) {
+    const WindowStats& st = session.stats;
+    if (!st.isKnown) {
+        return;
+    }
+    int kills = st.Get("kills"), deaths = st.Get("deaths");
+
+    Section("MATCH");
+    Words(g_semiBold, kBody, kInk,
+          Joined({std::to_string(kills) + " kills", std::to_string(deaths) + " deaths",
+                  std::to_string(st.Get("assists")) + " assists", "K/D " + Ratio(kills, deaths)}));
+    std::vector<std::string> line;
+    if (kills > 0) {
+        line.push_back(std::to_string(ScorePercent(st.Get("headshots"), kills)) + "% headshots");
+    }
+    line.push_back("opening duels " + std::to_string(st.Get("opening_kills")) + " won, " +
+                   std::to_string(st.Get("opening_deaths")) + " lost");
+    if (st.Get("rounds") > 0) {
+        line.push_back(std::to_string(st.Get("rounds")) + " rounds");
+    }
+    Words(g_semiBold, kSmall, kSoft, Joined(line));
+    line.clear();
+    for (int n = 2; n <= 5; n++) {
+        int rounds = st.Get(("rounds_" + std::to_string(n) + "k").c_str());
+        if (rounds > 0) {
+            line.push_back(std::to_string(rounds) + "\xC3\x97 " + std::to_string(n) + "K");
+        }
+    }
+    if (st.Get("kill_distance_m", -1) >= 0) {
+        line.push_back("kills at a median " + std::to_string(st.Get("kill_distance_m")) + " m");
+    }
+    static const struct {
+        const char* key;
+        const char* name;
+    } kNotes[] = {{"wallbangs", "wallbang"},      {"through_smoke", "through smoke"}, {"no_scope", "no scope"},
+                  {"blind_kills", "while blind"}, {"flash_assists", "flash assist"},  {"team_kills", "team kill"}};
+    for (const auto& note : kNotes) {
+        if (st.Get(note.key) > 0) {
+            line.push_back(std::to_string(st.Get(note.key)) + " " + note.name);
+        }
+    }
+    if (!line.empty()) {
+        Words(g_semiBold, kSmall, kMuted, Joined(line));
+    }
+
+    Section("SHOOTING");
+    int shots = st.Get("shots");
+    line.clear();
+    line.push_back(std::to_string(shots) + " shots");
+    int hit = st.Get("shots_hit_enemy", -1);
+    if (hit >= 0) {
+        line.push_back(std::to_string(hit) + " hit an enemy (" + std::to_string(ScorePercent(hit, shots)) + "%)");
+    }
+    line.push_back("took " + std::to_string(st.Get("hits_taken")) + " hits");
+    Words(g_semiBold, kBody, kInk, Joined(line));
+    int bad = st.Get("bad_duel_shots");
+    Words(g_semiBold, kSmall, kSoft,
+          std::to_string(bad) + " bad first shot" + (bad == 1 ? "" : "s") +
+              " before a kill or death, rifles and Deagle (\xE2\x97\x81 BAD SHOT \xE2\x96\xB7 in game)");
+
+    if (!st.weapons.empty()) {
+        Section("FIRST SHOTS BY WEAPON");
+        ImDrawList* draw = ImGui::GetWindowDrawList();
+        float width = ImGui::GetContentRegionAvail().x;
+        size_t shown = 0;
+        for (const WindowWeapon& weapon : st.weapons) {
+            if (shown++ == 6) {
+                break;
+            }
+            ImVec2 at = ImGui::GetCursorScreenPos();
+            ImGui::PushFont(g_semiBold, kBody);
+            float lineHeight = ImGui::GetTextLineHeight();
+            std::string right = std::to_string(ScorePercent(weapon.accurate, weapon.firstShots)) + "%  of " +
+                                std::to_string(weapon.firstShots);
+            float rightWidth = ImGui::CalcTextSize(right.c_str()).x;
+            draw->AddText(at, kSoft, weapon.name.c_str());
+            draw->AddText(ImVec2(at.x + width - rightWidth, at.y), kInk, right.c_str());
+            ImGui::PopFont();
+            float barTop = at.y + lineHeight + Px(3.f);
+            float fill = weapon.firstShots > 0 ? (float)weapon.accurate / (float)weapon.firstShots : 0.f;
+            HudFillRect(draw, ImVec2(at.x, barTop), ImVec2(at.x + width, barTop + Px(2.f)), kLine);
+            HudFillRect(draw, ImVec2(at.x, barTop), ImVec2(at.x + width * fill, barTop + Px(2.f)), kGreen);
+            ImGui::Dummy(ImVec2(width, lineHeight + Px(10.f)));
+            Drawn("weapon", weapon.name + " " + right);
+        }
+    }
+}
+
 UiResult DrawWindowUi(WindowUi* ui) {
     UiResult result;
     g_drawn = ui->drawn;
@@ -692,6 +962,15 @@ UiResult DrawWindowUi(WindowUi* ui) {
         DrawAbout(ui);
     } else if (isReady || session == nullptr) {
         DrawReady(ui, &result);
+    } else if (ui->phase == WindowPhase::Preview) {
+        DrawSessionTop(ui);
+        if (ui->isDetailsOpen) {
+            ImGui::BeginChild("log", ImVec2(0.f, 0.f), ImGuiChildFlags_None);
+            DrawDetails(*session);
+            ImGui::EndChild();
+        } else {
+            DrawPreview(ui, &result);
+        }
     } else {
         bool isDone = ui->phase == WindowPhase::Done;
         DrawSessionTop(ui);
@@ -704,6 +983,7 @@ UiResult DrawWindowUi(WindowUi* ui) {
                 Row(row.mark, row.text);
             }
             DrawSummary(*session);
+            DrawStats(*session);
         } else {
             for (const WindowRow& row : ProgressRows(*session, ui->game)) {
                 Row(row.mark, row.text);
@@ -720,8 +1000,14 @@ UiResult DrawWindowUi(WindowUi* ui) {
     Rule();
     ImGui::Dummy(ImVec2(0.f, Px(4.f)));
     if (isReady || session == nullptr) {
-        float right = DrawFollow(ui, &result);
+        float right = LineRight();
+        PushText(g_semiBold, kSmall, kMuted);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("Drop a demo to see its players");
+        PopText();
         DrawChecks(*ui, right);
+    } else if (ui->phase == WindowPhase::Preview) {
+        DrawPreviewFooter(ui, &result);
     } else if (ui->phase == WindowPhase::Busy) {
         if (ui->isDetailsOpen) {
             if (Link("Copy log")) {
