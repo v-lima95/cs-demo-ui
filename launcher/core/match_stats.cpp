@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <map>
 #include <sstream>
 
+#include "hud_history_store.h"
 #include "hud_kills.h"
 #include "hud_panel_model.h"
 #include "hud_weapon.h"
@@ -16,6 +18,22 @@ constexpr float kMetersPerUnit = 0.0254f;  // an inch, as tools/shotreport count
 bool IsJudged(HudShotVerdict verdict) {
     return verdict != HudShotVerdict::Borderline && verdict != HudShotVerdict::Unknown;
 }
+
+bool IsCoreGun(uint16_t itemDef) {
+    const HudWeapon* weapon = FindHudWeapon(itemDef);
+    if (weapon == nullptr) {
+        return false;
+    }
+    for (const char* name :
+         {"weapon_ak47", "weapon_galilar", "weapon_m4a1", "weapon_m4a1_silencer", "weapon_deagle", "weapon_famas"}) {
+        if (strcmp(weapon->className, name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+constexpr const char* kWeaponsAfter = "bad_duel_shots";
 
 std::string WeaponName(uint16_t itemDef) {
     const HudWeapon* weapon = FindHudWeapon(itemDef);
@@ -31,6 +49,12 @@ MatchStats SummarizeMatch(const HudHistoryFile& file, int player, const std::vec
     }
 
     // Shots and hits taken, on the ticks in the match.
+    std::map<int, HudShotVerdict> burstStarts;
+    for (const HudIndexedBurst& burst : bursts) {
+        burstStarts[burst.tick] = burst.verdict;
+    }
+    HudFileRecord previous;
+    int previousTick = -1;
     std::vector<bool> inMatch((size_t)(file.LastTick() - file.FirstTick() + 1), false);
     constexpr int kChunkTicks = 8192;
     std::vector<HudFileRecord> records;
@@ -41,12 +65,37 @@ MatchStats SummarizeMatch(const HudHistoryFile& file, int player, const std::vec
         }
         for (size_t i = 0; i < records.size(); i++) {
             const HudFileRecord& record = records[i];
+            int tick = from + (int)i;
+            bool hasPrevious = previousTick == tick - 1;
+            HudFileRecord before = previous;
+            previous = record;
+            previousTick = tick;
             if (!record.isInMatch || !record.isPresent) {
                 continue;
             }
             inMatch[(size_t)(from - file.FirstTick()) + i] = true;
             s.shots += record.shots;
             s.hitsTaken += record.isHit && record.isAlive ? 1 : 0;
+            int count = 0;
+            const HudFileShot* shot = record.shots > 0 ? file.ShotAt(player, tick, &count) : nullptr;
+            for (int k = 0; k < count; k++) {
+                if (!IsCoreGun(shot[k].itemDef)) {
+                    continue;
+                }
+                HudShotVerdict verdict = HudShotVerdict::Unknown;
+                auto start = burstStarts.find(tick);
+                if (k == 0 && start != burstStarts.end()) {
+                    verdict = start->second;
+                } else {
+                    HudShotGame game =
+                        HudJudgeFileShot(shot[k], record, hasPrevious ? &before : nullptr, file.TickInterval());
+                    verdict = game.isJudged ? game.verdict : HudShotVerdict::Unknown;
+                }
+                if (IsJudged(verdict)) {
+                    s.coreShots++;
+                    s.coreShotsAccurate += verdict == HudShotVerdict::Accurate ? 1 : 0;
+                }
+            }
         }
     }
     if (file.HasShotTable() && file.Version() >= 7) {
@@ -161,6 +210,8 @@ std::vector<std::string> MatchStatLines(const MatchStats& s) {
     add("shots_hit_enemy", s.shotsHitEnemy);
     add("hits_taken", s.hitsTaken);
     add("bad_duel_shots", s.badDuelShots);
+    add("core_shots", s.coreShots);
+    add("core_shots_accurate", s.coreShotsAccurate);
     for (const WeaponFirstShots& weapon : s.weapons) {
         lines.push_back("weapon " + std::to_string(weapon.firstShots) + " " + std::to_string(weapon.accurate) + " " +
                         weapon.name);
@@ -171,18 +222,13 @@ std::vector<std::string> MatchStatLines(const MatchStats& s) {
 std::string MatchCsvColumns() {
     std::string columns;
     for (const std::string& line : MatchStatLines(MatchStats())) {
-        columns += "," + line.substr(0, line.find(' '));
+        std::string key = line.substr(0, line.find(' '));
+        columns += "," + key + (key == kWeaponsAfter ? ",weapons" : "");
     }
-    return columns + ",weapons";
+    return columns;
 }
 
 std::string MatchCsvFields(const MatchStats& stats) {
-    std::string fields;
-    for (const std::string& line : MatchStatLines(stats)) {
-        if (line.rfind("weapon ", 0) != 0) {
-            fields += "," + line.substr(line.find(' ') + 1);
-        }
-    }
     std::string weapons;
     for (const WeaponFirstShots& weapon : stats.weapons) {
         std::string name = weapon.name;
@@ -192,7 +238,16 @@ std::string MatchCsvFields(const MatchStats& stats) {
         weapons += (weapons.empty() ? "" : ";") + name + ":" + std::to_string(weapon.firstShots) + ":" +
                    std::to_string(weapon.accurate);
     }
-    return fields + "," + weapons;
+    std::string fields;
+    for (const std::string& line : MatchStatLines(stats)) {
+        if (line.rfind("weapon ", 0) != 0) {
+            fields += "," + line.substr(line.find(' ') + 1);
+            if (line.substr(0, line.find(' ')) == kWeaponsAfter) {
+                fields += "," + weapons;
+            }
+        }
+    }
+    return fields;
 }
 
 std::vector<PreviewPlayer> PreviewPlayers(const HudHistoryFile& file) {

@@ -37,6 +37,10 @@ struct MatchStats {
     int shotsHitEnemy = -1;  // -1: the file doesn't say (before version 7)
     int hitsTaken = 0;
     int badDuelShots = 0;
+    // Every judged shot of the AK-47, Galil AR, M4A4, M4A1-S, Desert Eagle and FAMAS, and those ACCURATE: a burst's
+    // first by its burst verdict, the rest by Rule V. AT LIMIT and UNKNOWN left out.
+    int coreShots = 0;
+    int coreShotsAccurate = 0;
     std::vector<WeaponFirstShots> weapons;  // most first shots first
 };
 
@@ -45,8 +49,8 @@ MatchStats SummarizeMatch(const HudHistoryFile& file, int player, const std::vec
 // "key value" lines, and "weapon <first shots> <accurate> <name>" lines, for the "stat" event.
 std::vector<std::string> MatchStatLines(const MatchStats& stats);
 
-// progress.csv's columns after the first-shot counts: each "key value" line's key, then "weapons", each gun as
-// "name:first shots:accurate", separated by ";".
+// progress.csv's columns after the first-shot counts: each "key value" line's key, with "weapons" (each gun as
+// "name:first shots:accurate", separated by ";") right after bad_duel_shots, where the first prototype put it last.
 std::string MatchCsvColumns();
 std::string MatchCsvFields(const MatchStats& stats);
 

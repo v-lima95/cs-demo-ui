@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -127,7 +128,50 @@ TEST_CASE("match stats: progress.csv gets a column for each, the weapons in one"
     CHECK(commas(row) == commas(header));
     CHECK(commas(empty) == commas(header));
     CHECK(header.find(",kills,") != std::string::npos);
-    CHECK(header.rfind(",weapons\n") == header.size() - 9);
-    CHECK(row.find(",AK-47:10:8;Desert Eagle:2:1\n") != std::string::npos);
+    CHECK(header.find(",bad_duel_shots,weapons,core_shots,core_shots_accurate\n") != std::string::npos);
+    CHECK(row.find(",AK-47:10:8;Desert Eagle:2:1,0,0\n") != std::string::npos);
     CHECK(PoolProgress(header + row, 1, "b.dem", 5).accurate == 3);
+}
+
+TEST_CASE("match stats: every shot of the six guns judged by its record, other guns left out") {
+    std::vector<HudFileRecord> records(10);
+    for (HudFileRecord& record : records) {
+        record.isPresent = true;
+        record.isAlive = true;
+        record.hasVelocity = true;
+        record.itemDef = 7;
+        record.pawnIndex = 100;
+        record.isOnGround = 1;
+        record.isScoped = 0;
+        record.weaponMode = 0;
+        record.isCrouched = 0;
+    }
+    auto shot = [](int tick, uint16_t itemDef, float move) {
+        TestShot s = {0, tick, itemDef, 1, {}};
+        for (float& v : s.values) {
+            v = std::nanf("");
+        }
+        s.values[0] = 0.00641f + move;
+        s.values[1] = 0.0006f;
+        s.values[2] = 0.f;
+        s.values[3] = move;
+        s.values[4] = 0.f;
+        s.values[5] = 0.00641f;
+        return s;
+    };
+    std::vector<TestShot> shots = {shot(102, 7, 0.f), shot(103, 7, 0.05f), shot(104, 7, 0.f), shot(106, 4, 0.f)};
+    for (const TestShot& s : shots) {
+        records[(size_t)(s.tick - 100)].shots = 1;
+        records[(size_t)(s.tick - 100)].itemDef = s.itemDef;
+    }
+    std::vector<TestPlayer> players = {{1, 1, "a", records, kHudTeamCt, kHudTeamCt}};
+    std::string path = WriteTestFile("hud_test_core_shots.hudhist", TestFileBytes(100, 10, players, shots));
+    HudHistoryFile file;
+    std::string error;
+    REQUIRE_MESSAGE(file.Open(path.c_str(), &error), error);
+    MatchStats stats = SummarizeMatch(file, 0, {});
+    CHECK(stats.shots == 4);
+    CHECK(stats.coreShots == 3);
+    CHECK(stats.coreShotsAccurate == 2);
+    std::remove(path.c_str());
 }

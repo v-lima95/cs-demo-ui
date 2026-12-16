@@ -907,6 +907,14 @@ static void DrawStats(const SessionView& session) {
     }
     line.push_back("took " + std::to_string(st.Get("hits_taken")) + " hits");
     Words(g_semiBold, kBody, kInk, Joined(line));
+    int core = st.Get("core_shots");
+    if (core > 0) {
+        int accurate = st.Get("core_shots_accurate");
+        Words(g_semiBold, kBody, kInk,
+              std::to_string(accurate) + " of " + std::to_string(core) + " shots accurate (" +
+                  std::to_string(ScorePercent(accurate, core)) + "%)");
+        Words(g_semiBold, kSmall, kMuted, "AK-47, Galil AR, M4A4, M4A1-S, Desert Eagle and FAMAS, every shot");
+    }
     int bad = st.Get("bad_duel_shots");
     Words(g_semiBold, kSmall, kSoft,
           std::to_string(bad) + " bad first shot" + (bad == 1 ? "" : "s") +
