@@ -211,12 +211,12 @@ The window removes the HUD ("CS2 is back to normal") and scores the followed pla
 - **One thing to practise:** the commonest habit among the moving first shots (a key still held, gliding, or firing mid counter-strafe), once at least 3 shots share it.
 - **Left out:** shots marked AT LIMIT or UNKNOWN. A demo without the player's speeds gets no score.
 - **Match:** kills, deaths, assists, K/D, headshot share, opening duels won and lost, rounds with 2 to 5 kills, the median kill distance, and wallbangs, kills through smoke, no-scope and blind kills, flash assists.
-- **Shooting:** shots fired, how many hit an enemy, hits taken, and the bad first shots ◁ BAD SHOT ▷ steps through. Then every shot of the guns ◁ BAD SHOT ▷ looks at (the AK-47, M4A4, M4A1-S, Galil AR, FAMAS, AUG, SG 553 and Desert Eagle), and how many were accurate: a burst's first shot as the score judges it, the rest by movement alone (spray recoil isn't counted against them).
+- **Shooting:** shots fired, how many hit an enemy, hits taken, and the bad first shots ◁ BAD SHOT ▷ steps through. Then every shot of the guns ◁ BAD SHOT ▷ looks at (the AK-47, M4A4, M4A1-S, Galil AR, FAMAS, AUG, SG 553 and Desert Eagle), and how many were accurate: a burst's first shot as the score judges it, the rest by movement alone (spray recoil isn't counted against them). The accurate ones are split by speed at the shot, as a share of the gun's max speed: **static** up to 3%, **moving** from 3 to 30%, **perfect** from 30% to the 34% limit.
 - **First shots by weapon:** the share accurate for each gun, most used first.
 
 All of it counts only the match: warmup is left out.
 
-Judge a player over several demos: one demo's 40 or 50 first shots can swing by 14 points. Each demo adds a row to `%LOCALAPPDATA%\cs-demo-ui\progress.csv`. After the first-shot counts the row holds the match: `kills`, `deaths`, `headshots`, `opening_kills`, `shots`, `shots_hit_enemy` and the rest, and `weapons`, each gun as `name:first shots:accurate` separated by `;`, then `core_shots` and `core_shots_accurate`. Rows from older versions leave those empty.
+Judge a player over several demos: one demo's 40 or 50 first shots can swing by 14 points. Each demo adds a row to `%LOCALAPPDATA%\cs-demo-ui\progress.csv`. After the first-shot counts the row holds the match: `kills`, `deaths`, `headshots`, `opening_kills`, `shots`, `shots_hit_enemy` and the rest, and `weapons`, each gun as `name:first shots:accurate` separated by `;`, then `core_shots`, `core_shots_accurate`, `core_accurate_static`, `core_accurate_moving` and `core_accurate_perfect`. Rows from older versions leave those empty.
 
 **Watch again** plays the same demo, **Watch another** goes back to the start, and **Recordings** opens the `startmovie` recordings.
 

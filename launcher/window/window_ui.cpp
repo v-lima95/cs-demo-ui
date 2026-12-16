@@ -913,6 +913,17 @@ static void DrawStats(const SessionView& session) {
         Words(g_semiBold, kBody, kInk,
               std::to_string(accurate) + " of " + std::to_string(core) + " shots accurate (" +
                   std::to_string(ScorePercent(accurate, core)) + "%)");
+        if (accurate > 0) {
+            auto band = [&](const char* key, const char* name, const char* range) {
+                int count = st.Get(key);
+                return std::to_string(count) + " " + name + " (" + std::to_string(ScorePercent(count, accurate)) +
+                       "%, " + range + ")";
+            };
+            Words(g_semiBold, kSmall, kSoft,
+                  Joined({band("core_accurate_static", "static", "up to 3% of max speed"),
+                          band("core_accurate_moving", "moving", "3 to 30%"),
+                          band("core_accurate_perfect", "perfect", "30 to 34%")}));
+        }
         Words(g_semiBold, kSmall, kMuted,
               "Every shot of the rifles and the Desert Eagle, the guns of \xE2\x97\x81 BAD SHOT \xE2\x96\xB7");
     }

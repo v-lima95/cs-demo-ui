@@ -22,15 +22,31 @@ bool IsJudged(HudShotVerdict verdict) {
 // The speed rule, where the record can't judge a shot (a landing tick without Extra, finding 42): speed and ground at
 // the shot's tick, against the limit of the mode the record says it was fired in. A shooter dying on the tick: the
 // tick before's state.
-HudShotVerdict SpeedVerdict(const HudFileShot& shot, const HudFileRecord& record, const HudFileRecord* before) {
+struct ShotSpeed {
+    bool isKnown = false;
+    float speed = 0.f;
+    HudWeaponLimit limit;
+    int isOnGround = -1;
+};
+
+ShotSpeed SpeedOf(const HudFileShot& shot, const HudFileRecord& record, const HudFileRecord* before) {
+    ShotSpeed out;
     const HudFileRecord& at = shot.isShooterDying && before != nullptr ? *before : record;
-    HudWeaponLimit limit = HudWeaponLimitOf(FindHudWeapon(shot.itemDef), shot.record.mode, shot.record.mode);
-    if (!limit.showsThreshold || !at.hasVelocity) {
-        return HudShotVerdict::Unknown;
+    out.limit = HudWeaponLimitOf(FindHudWeapon(shot.itemDef), shot.record.mode, shot.record.mode);
+    if (!out.limit.showsThreshold || !at.hasVelocity || out.limit.maxSpeed <= 0.f) {
+        return out;
     }
     HudFileRecord alive = at;
     alive.isAlive = true;
-    return HudShotVerdictFor(HudFileSpeed(alive), limit.threshold, at.isOnGround);
+    out.isKnown = true;
+    out.speed = HudFileSpeed(alive);
+    out.isOnGround = at.isOnGround;
+    return out;
+}
+
+HudShotVerdict SpeedVerdict(const ShotSpeed& speed) {
+    return speed.isKnown ? HudShotVerdictFor(speed.speed, speed.limit.threshold, speed.isOnGround)
+                         : HudShotVerdict::Unknown;
 }
 
 constexpr const char* kWeaponsAfter = "bad_duel_shots";
@@ -89,11 +105,18 @@ MatchStats SummarizeMatch(const HudHistoryFile& file, int player, const std::vec
                 } else {
                     const HudFileRecord* last = hasPrevious ? &before : nullptr;
                     HudShotGame game = HudJudgeFileShot(shot[k], record, last, file.TickInterval());
-                    verdict = game.isJudged ? game.verdict : SpeedVerdict(shot[k], record, last);
+                    verdict = game.isJudged ? game.verdict : SpeedVerdict(SpeedOf(shot[k], record, last));
                 }
                 if (IsJudged(verdict)) {
                     s.coreShots++;
-                    s.coreShotsAccurate += verdict == HudShotVerdict::Accurate ? 1 : 0;
+                    if (verdict == HudShotVerdict::Accurate) {
+                        s.coreShotsAccurate++;
+                        ShotSpeed speed = SpeedOf(shot[k], record, hasPrevious ? &before : nullptr);
+                        float share = speed.isKnown ? speed.speed / speed.limit.maxSpeed : 0.f;
+                        (share <= kStaticShare   ? s.coreAccurateStatic
+                         : share < kPerfectShare ? s.coreAccurateMoving
+                                                 : s.coreAccuratePerfect)++;
+                    }
                 }
             }
         }
@@ -212,6 +235,9 @@ std::vector<std::string> MatchStatLines(const MatchStats& s) {
     add("bad_duel_shots", s.badDuelShots);
     add("core_shots", s.coreShots);
     add("core_shots_accurate", s.coreShotsAccurate);
+    add("core_accurate_static", s.coreAccurateStatic);
+    add("core_accurate_moving", s.coreAccurateMoving);
+    add("core_accurate_perfect", s.coreAccuratePerfect);
     for (const WeaponFirstShots& weapon : s.weapons) {
         lines.push_back("weapon " + std::to_string(weapon.firstShots) + " " + std::to_string(weapon.accurate) + " " +
                         weapon.name);

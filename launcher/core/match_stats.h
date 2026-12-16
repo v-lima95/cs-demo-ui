@@ -10,6 +10,9 @@
 #include "hud_history_file.h"
 #include "hud_shot_index.h"
 
+constexpr float kStaticShare = 0.03f;
+constexpr float kPerfectShare = 0.30f;
+
 struct WeaponFirstShots {
     uint16_t itemDef = 0;
     std::string name;
@@ -41,6 +44,11 @@ struct MatchStats {
     // burst's first by its burst verdict, the rest by Rule V. AT LIMIT and UNKNOWN left out.
     int coreShots = 0;
     int coreShotsAccurate = 0;
+    // The accurate ones by speed at the shot, as a share of the gun's max speed in the mode it fired in: up to
+    // kStaticShare static, under kPerfectShare moving, from it to the limit (0.34) perfect.
+    int coreAccurateStatic = 0;
+    int coreAccurateMoving = 0;
+    int coreAccuratePerfect = 0;
     std::vector<WeaponFirstShots> weapons;  // most first shots first
 };
 

@@ -1318,6 +1318,11 @@ own.
   players, 53,466 of 64,619 shots accurate, 486 of them AUG or SG 553. The first draft left the two landing-tick
   spray shots among them unjudged (FURIA vs Spirit, Mirage: 241 against 242, 191 against 192); with the speed rule
   they match (donk on Dust II: 314 of 410).
+- **Static, moving, perfect:** the accurate ones by speed at the shot over the max speed of the record's mode: up to
+  0.03, under 0.30, the rest. On the 36 demos 24,575, 26,569 and 2,322; equal to the report's `speed_ratio` for 352
+  of 360 players. The other 8 differ by one shot each between neighbouring bands, all at a band's edge, where the
+  report rounds: donk's AK shot at Dust II tick 149748 runs 6.4547 u/s, 0.030022 of 215 (moving), which the report
+  writes as 6.45 and 0.0300 (static); KSCERATO's at Inferno 49397, 0.299992 (moving), as 0.3000 (perfect).
 - **progress.csv:** the row gets these counts after the first-shot ones, and `weapons` as `name:first shots:accurate`
   joined by `;`; `PoolProgress` reads the old columns where they were.
 - **In game,** 16 Dec 2026, the Linux launcher on FURIA vs Spirit, Dust II, following donk, closed after 150 s: the

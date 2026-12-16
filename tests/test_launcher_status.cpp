@@ -335,7 +335,7 @@ TEST_CASE("launcher summary: progress.csv's columns as on users' disks, a new on
         "wallbangs,through_smoke,no_scope,blind_kills,flash_assists,team_kills,opening_kills,opening_deaths,rounds_2k,"
         "rounds_3k,rounds_4k,rounds_5k,kill_distance_m,shots,shots_hit_enemy,hits_taken,bad_duel_shots,weapons,core_"
         "shots,"
-        "core_shots_accurate\n");
+        "core_shots_accurate,core_accurate_static,core_accurate_moving,core_accurate_perfect\n");
 }
 
 TEST_CASE("launcher summary: progress.csv rows, pooled over the player's last demos") {

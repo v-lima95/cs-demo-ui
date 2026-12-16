@@ -128,8 +128,9 @@ TEST_CASE("match stats: progress.csv gets a column for each, the weapons in one"
     CHECK(commas(row) == commas(header));
     CHECK(commas(empty) == commas(header));
     CHECK(header.find(",kills,") != std::string::npos);
-    CHECK(header.find(",bad_duel_shots,weapons,core_shots,core_shots_accurate\n") != std::string::npos);
-    CHECK(row.find(",AK-47:10:8;Desert Eagle:2:1,0,0\n") != std::string::npos);
+    CHECK(header.find(",bad_duel_shots,weapons,core_shots,core_shots_accurate,core_accurate_static,") !=
+          std::string::npos);
+    CHECK(row.find(",AK-47:10:8;Desert Eagle:2:1,0,0,0,0,0\n") != std::string::npos);
     CHECK(PoolProgress(header + row, 1, "b.dem", 5).accurate == 3);
 }
 
@@ -164,6 +165,7 @@ TEST_CASE("match stats: every shot of the bad-shot guns judged by its record, ot
                                    shot(108, 7, 0.f, 0)};
     records[7].isOnGround = 0;
     records[8].vx = 150.f;
+    records[4].vx = 0.32f * 215.f;  // the AK's max speed: perfect
     for (const TestShot& s : shots) {
         records[(size_t)(s.tick - 100)].shots = 1;
         records[(size_t)(s.tick - 100)].itemDef = s.itemDef;
@@ -177,5 +179,8 @@ TEST_CASE("match stats: every shot of the bad-shot guns judged by its record, ot
     CHECK(stats.shots == 5);
     CHECK(stats.coreShots == 4);
     CHECK(stats.coreShotsAccurate == 2);
+    CHECK(stats.coreAccurateStatic == 1);
+    CHECK(stats.coreAccurateMoving == 0);
+    CHECK(stats.coreAccuratePerfect == 1);
     std::remove(path.c_str());
 }
