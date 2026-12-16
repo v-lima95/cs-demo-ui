@@ -216,7 +216,7 @@ The window removes the HUD ("CS2 is back to normal") and scores the followed pla
 
 All of it counts only the match: warmup is left out.
 
-Judge a player over several demos: one demo's 40 or 50 first shots can swing by 14 points. Each demo adds a row to `%LOCALAPPDATA%\cs-demo-ui\progress.csv`.
+Judge a player over several demos: one demo's 40 or 50 first shots can swing by 14 points. Each demo adds a row to `%LOCALAPPDATA%\cs-demo-ui\progress.csv`. After the first-shot counts the row holds the match: `kills`, `deaths`, `headshots`, `opening_kills`, `shots`, `shots_hit_enemy` and the rest, and `weapons`, each gun as `name:first shots:accurate` separated by `;`. Rows from older versions leave those empty.
 
 **Watch again** plays the same demo, **Watch another** goes back to the start, and **Recordings** opens the `startmovie` recordings.
 

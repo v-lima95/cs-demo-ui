@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "hud_shot_index.h"
+#include "match_stats.h"
 
 struct DemoSummary {
     int firstShots = 0;
@@ -38,8 +39,9 @@ std::string SummaryBreakdown(const DemoSummary& summary);
 std::string SummaryOwner(const std::string& name);
 
 std::string ProgressCsvHeader();
+// Without the match's stats its columns stay empty.
 std::string ProgressCsvRow(const std::string& date, const std::string& demo, const std::string& map, uint64_t steamId,
-                           const DemoSummary& summary);
+                           const DemoSummary& summary, const MatchStats* match = nullptr);
 std::string ProgressCsvWith(const std::string& csvText, const std::string& row, uint64_t steamId,
                             const std::string& demo);
 

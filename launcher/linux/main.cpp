@@ -581,7 +581,8 @@ void SaySummary(const std::string& historyFile, const FollowChoice& follow, cons
     char today[16];
     time_t now = time(nullptr);
     strftime(today, sizeof(today), "%Y-%m-%d", localtime(&now));
-    text = ProgressCsvWith(text, ProgressCsvRow(today, demoName, file.MapName(), steamId, summary), steamId, demoName);
+    text = ProgressCsvWith(text, ProgressCsvRow(today, demoName, file.MapName(), steamId, summary, &stats), steamId,
+                           demoName);
     if (WriteFileAtomic(Widen(progress), Widen(progress + ".tmp"), text, &error)) {
         SayLine("  Added to " + progress + ".");
     } else {

@@ -168,6 +168,33 @@ std::vector<std::string> MatchStatLines(const MatchStats& s) {
     return lines;
 }
 
+std::string MatchCsvColumns() {
+    std::string columns;
+    for (const std::string& line : MatchStatLines(MatchStats())) {
+        columns += "," + line.substr(0, line.find(' '));
+    }
+    return columns + ",weapons";
+}
+
+std::string MatchCsvFields(const MatchStats& stats) {
+    std::string fields;
+    for (const std::string& line : MatchStatLines(stats)) {
+        if (line.rfind("weapon ", 0) != 0) {
+            fields += "," + line.substr(line.find(' ') + 1);
+        }
+    }
+    std::string weapons;
+    for (const WeaponFirstShots& weapon : stats.weapons) {
+        std::string name = weapon.name;
+        for (char& c : name) {
+            c = c == ',' || c == ';' || c == ':' || c == '\n' || c == '\r' ? ' ' : c;
+        }
+        weapons += (weapons.empty() ? "" : ";") + name + ":" + std::to_string(weapon.firstShots) + ":" +
+                   std::to_string(weapon.accurate);
+    }
+    return fields + "," + weapons;
+}
+
 std::vector<PreviewPlayer> PreviewPlayers(const HudHistoryFile& file) {
     std::vector<PreviewPlayer> players;
     for (int i = 0; i < file.PlayerCount(); i++) {

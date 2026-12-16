@@ -330,7 +330,9 @@ TEST_CASE("launcher summary: what to practise, on a tie, is holding, then glidin
 TEST_CASE("launcher summary: progress.csv's columns as on users' disks, a new one only at the end") {
     CHECK(ProgressCsvHeader() ==
           "date,demo,map,steamid,first_shots,accurate,tagged,too_early,median_too_early_ms,kept_moving,moving_other,"
-          "in_air,at_limit,unknown,holding,gliding,counter_strafing,recovering\n");
+          "in_air,at_limit,unknown,holding,gliding,counter_strafing,recovering,rounds,kills,deaths,assists,headshots,"
+          "wallbangs,through_smoke,no_scope,blind_kills,flash_assists,team_kills,opening_kills,opening_deaths,rounds_2k,"
+          "rounds_3k,rounds_4k,rounds_5k,kill_distance_m,shots,shots_hit_enemy,hits_taken,bad_duel_shots,weapons\n");
 }
 
 TEST_CASE("launcher summary: progress.csv rows, pooled over the player's last demos") {

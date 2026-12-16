@@ -45,6 +45,11 @@ MatchStats SummarizeMatch(const HudHistoryFile& file, int player, const std::vec
 // "key value" lines, and "weapon <first shots> <accurate> <name>" lines, for the "stat" event.
 std::vector<std::string> MatchStatLines(const MatchStats& stats);
 
+// progress.csv's columns after the first-shot counts: each "key value" line's key, then "weapons", each gun as
+// "name:first shots:accurate", separated by ";".
+std::string MatchCsvColumns();
+std::string MatchCsvFields(const MatchStats& stats);
+
 struct PreviewPlayer {
     uint64_t steamId = 0;  // 0: a bot
     int team = 0;          // the team the player started the match on, kHudTeamT or kHudTeamCt; 0 unknown

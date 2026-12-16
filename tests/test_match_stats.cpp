@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -7,6 +8,7 @@
 #include "history_test_file.h"
 #include "hud_history_file.h"
 #include "match_stats.h"
+#include "summary.h"
 #include "window_model.h"
 
 namespace {
@@ -108,4 +110,24 @@ TEST_CASE("match stats: a preview line and a stat line read back in the window")
     CHECK(view.stats.weapons[0].name == "AK-47");
     CHECK(view.stats.weapons[0].accurate == 8);
     CHECK(view.log.empty());
+}
+
+TEST_CASE("match stats: progress.csv gets a column for each, the weapons in one") {
+    DemoSummary summary;
+    summary.firstShots = 4;
+    summary.accurate = 3;
+    MatchStats stats;
+    stats.kills = 18;
+    stats.weapons.push_back({7, "AK-47", 10, 8});
+    stats.weapons.push_back({1, "Desert Eagle", 2, 1});
+    std::string header = ProgressCsvHeader();
+    std::string row = ProgressCsvRow("2026-12-16", "a.dem", "de_dust2", 1, summary, &stats);
+    std::string empty = ProgressCsvRow("2026-12-16", "a.dem", "de_dust2", 1, summary);
+    auto commas = [](const std::string& text) { return std::count(text.begin(), text.end(), ','); };
+    CHECK(commas(row) == commas(header));
+    CHECK(commas(empty) == commas(header));
+    CHECK(header.find(",kills,") != std::string::npos);
+    CHECK(header.rfind(",weapons\n") == header.size() - 9);
+    CHECK(row.find(",AK-47:10:8;Desert Eagle:2:1\n") != std::string::npos);
+    CHECK(PoolProgress(header + row, 1, "b.dem", 5).accurate == 3);
 }

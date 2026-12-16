@@ -1311,5 +1311,11 @@ own.
   `shots.csv` for every player, 140 of 140 values.
 - **Preview:** a player's deaths count every death in the match, falls and the bomb too, as the report counts; the
   first draft left those out and read donk 28–17 instead of 28–18.
-- **Not yet:** an in-game run through the window.
+- **progress.csv:** the row gets these counts after the first-shot ones, and `weapons` as `name:first shots:accurate`
+  joined by `;`; `PoolProgress` reads the old columns where they were.
+- **In game,** 16 Dec 2026, the Linux launcher on FURIA vs Spirit, Dust II, following donk, closed after 150 s: the
+  plugin opened the version 10 file and lined it up (65 of 65 moving ticks), and on closing the launcher sent the
+  same counts as offline (28 kills, 18 deaths, 504 shots, 74 hit an enemy, 83 of 111 first shots) and wrote them to
+  `progress.csv`. The window's preview and Play were checked without CS2 (`tests/linux/launcher_check.sh`, offscreen
+  pictures).
 
