@@ -913,7 +913,8 @@ static void DrawStats(const SessionView& session) {
         Words(g_semiBold, kBody, kInk,
               std::to_string(accurate) + " of " + std::to_string(core) + " shots accurate (" +
                   std::to_string(ScorePercent(accurate, core)) + "%)");
-        Words(g_semiBold, kSmall, kMuted, "AK-47, Galil AR, M4A4, M4A1-S, Desert Eagle and FAMAS, every shot");
+        Words(g_semiBold, kSmall, kMuted,
+              "Every shot of the rifles and the Desert Eagle, the guns of \xE2\x97\x81 BAD SHOT \xE2\x96\xB7");
     }
     int bad = st.Get("bad_duel_shots");
     Words(g_semiBold, kSmall, kSoft,

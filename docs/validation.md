@@ -1311,10 +1311,13 @@ own.
   `shots.csv` for every player, 140 of 140 values.
 - **Preview:** a player's deaths count every death in the match, falls and the bomb too, as the report counts; the
   first draft left those out and read donk 28–17 instead of 28–18.
-- **Accurate shots of six guns** (AK-47, Galil AR, M4A4, M4A1-S, Desert Eagle, FAMAS): every judged shot, a burst's
-  first by its burst verdict, the rest by Rule V from its record (`HudJudgeFileShot`); AT LIMIT and UNKNOWN left
-  out. Against the shot report's per-shot `verdict` on the same 2 demos: shots and accurate shots equal for all 20
-  players (donk on Dust II: 314 of 410).
+- **Accurate shots of the bad-shot guns** (`HudIsDuelGun`: the seven rifles and the Desert Eagle): every judged shot,
+  a burst's first by its burst verdict, the rest by Rule V from its record (`HudJudgeFileShot`), and by the speed
+  rule where the record can't judge (a landing tick without Extra, finding 42); AT LIMIT and UNKNOWN left out.
+  Against the shot report's per-shot `verdict` on all 36 local demos (pro and matchmaking): equal for all 360
+  players, 53,466 of 64,619 shots accurate, 486 of them AUG or SG 553. The first draft left the two landing-tick
+  spray shots among them unjudged (FURIA vs Spirit, Mirage: 241 against 242, 191 against 192); with the speed rule
+  they match (donk on Dust II: 314 of 410).
 - **progress.csv:** the row gets these counts after the first-shot ones, and `weapons` as `name:first shots:accurate`
   joined by `;`; `PoolProgress` reads the old columns where they were.
 - **In game,** 16 Dec 2026, the Linux launcher on FURIA vs Spirit, Dust II, following donk, closed after 150 s: the

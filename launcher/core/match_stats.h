@@ -37,8 +37,8 @@ struct MatchStats {
     int shotsHitEnemy = -1;  // -1: the file doesn't say (before version 7)
     int hitsTaken = 0;
     int badDuelShots = 0;
-    // Every judged shot of the AK-47, Galil AR, M4A4, M4A1-S, Desert Eagle and FAMAS, and those ACCURATE: a burst's
-    // first by its burst verdict, the rest by Rule V. AT LIMIT and UNKNOWN left out.
+    // Every judged shot of the bad-shot guns (HudIsDuelGun: the rifles and the Desert Eagle), and those ACCURATE: a
+    // burst's first by its burst verdict, the rest by Rule V. AT LIMIT and UNKNOWN left out.
     int coreShots = 0;
     int coreShotsAccurate = 0;
     std::vector<WeaponFirstShots> weapons;  // most first shots first

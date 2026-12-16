@@ -133,7 +133,7 @@ TEST_CASE("match stats: progress.csv gets a column for each, the weapons in one"
     CHECK(PoolProgress(header + row, 1, "b.dem", 5).accurate == 3);
 }
 
-TEST_CASE("match stats: every shot of the six guns judged by its record, other guns left out") {
+TEST_CASE("match stats: every shot of the bad-shot guns judged by its record, other guns left out") {
     std::vector<HudFileRecord> records(10);
     for (HudFileRecord& record : records) {
         record.isPresent = true;
@@ -146,8 +146,8 @@ TEST_CASE("match stats: every shot of the six guns judged by its record, other g
         record.weaponMode = 0;
         record.isCrouched = 0;
     }
-    auto shot = [](int tick, uint16_t itemDef, float move) {
-        TestShot s = {0, tick, itemDef, 1, {}};
+    auto shot = [](int tick, uint16_t itemDef, float move, uint16_t flags = 1) {
+        TestShot s = {0, tick, itemDef, flags, {}};
         for (float& v : s.values) {
             v = std::nanf("");
         }
@@ -159,7 +159,11 @@ TEST_CASE("match stats: every shot of the six guns judged by its record, other g
         s.values[5] = 0.00641f;
         return s;
     };
-    std::vector<TestShot> shots = {shot(102, 7, 0.f), shot(103, 7, 0.05f), shot(104, 7, 0.f), shot(106, 4, 0.f)};
+    // 108: a landing tick in a demo without Extra, which the record can't judge: the speed rule, 150 u/s, MOVING.
+    std::vector<TestShot> shots = {shot(102, 7, 0.f), shot(103, 7, 0.05f), shot(104, 7, 0.f), shot(106, 4, 0.f),
+                                   shot(108, 7, 0.f, 0)};
+    records[7].isOnGround = 0;
+    records[8].vx = 150.f;
     for (const TestShot& s : shots) {
         records[(size_t)(s.tick - 100)].shots = 1;
         records[(size_t)(s.tick - 100)].itemDef = s.itemDef;
@@ -170,8 +174,8 @@ TEST_CASE("match stats: every shot of the six guns judged by its record, other g
     std::string error;
     REQUIRE_MESSAGE(file.Open(path.c_str(), &error), error);
     MatchStats stats = SummarizeMatch(file, 0, {});
-    CHECK(stats.shots == 4);
-    CHECK(stats.coreShots == 3);
+    CHECK(stats.shots == 5);
+    CHECK(stats.coreShots == 4);
     CHECK(stats.coreShotsAccurate == 2);
     std::remove(path.c_str());
 }

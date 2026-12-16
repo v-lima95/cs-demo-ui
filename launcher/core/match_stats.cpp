@@ -2,13 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 #include <map>
 #include <sstream>
 
 #include "hud_history_store.h"
 #include "hud_kills.h"
 #include "hud_panel_model.h"
+#include "hud_shots.h"
 #include "hud_weapon.h"
 
 namespace {
@@ -19,18 +19,18 @@ bool IsJudged(HudShotVerdict verdict) {
     return verdict != HudShotVerdict::Borderline && verdict != HudShotVerdict::Unknown;
 }
 
-bool IsCoreGun(uint16_t itemDef) {
-    const HudWeapon* weapon = FindHudWeapon(itemDef);
-    if (weapon == nullptr) {
-        return false;
+// The speed rule, where the record can't judge a shot (a landing tick without Extra, finding 42): speed and ground at
+// the shot's tick, against the limit of the mode the record says it was fired in. A shooter dying on the tick: the
+// tick before's state.
+HudShotVerdict SpeedVerdict(const HudFileShot& shot, const HudFileRecord& record, const HudFileRecord* before) {
+    const HudFileRecord& at = shot.isShooterDying && before != nullptr ? *before : record;
+    HudWeaponLimit limit = HudWeaponLimitOf(FindHudWeapon(shot.itemDef), shot.record.mode, shot.record.mode);
+    if (!limit.showsThreshold || !at.hasVelocity) {
+        return HudShotVerdict::Unknown;
     }
-    for (const char* name :
-         {"weapon_ak47", "weapon_galilar", "weapon_m4a1", "weapon_m4a1_silencer", "weapon_deagle", "weapon_famas"}) {
-        if (strcmp(weapon->className, name) == 0) {
-            return true;
-        }
-    }
-    return false;
+    HudFileRecord alive = at;
+    alive.isAlive = true;
+    return HudShotVerdictFor(HudFileSpeed(alive), limit.threshold, at.isOnGround);
 }
 
 constexpr const char* kWeaponsAfter = "bad_duel_shots";
@@ -79,7 +79,7 @@ MatchStats SummarizeMatch(const HudHistoryFile& file, int player, const std::vec
             int count = 0;
             const HudFileShot* shot = record.shots > 0 ? file.ShotAt(player, tick, &count) : nullptr;
             for (int k = 0; k < count; k++) {
-                if (!IsCoreGun(shot[k].itemDef)) {
+                if (!HudIsDuelGun(shot[k].itemDef)) {
                     continue;
                 }
                 HudShotVerdict verdict = HudShotVerdict::Unknown;
@@ -87,9 +87,9 @@ MatchStats SummarizeMatch(const HudHistoryFile& file, int player, const std::vec
                 if (k == 0 && start != burstStarts.end()) {
                     verdict = start->second;
                 } else {
-                    HudShotGame game =
-                        HudJudgeFileShot(shot[k], record, hasPrevious ? &before : nullptr, file.TickInterval());
-                    verdict = game.isJudged ? game.verdict : HudShotVerdict::Unknown;
+                    const HudFileRecord* last = hasPrevious ? &before : nullptr;
+                    HudShotGame game = HudJudgeFileShot(shot[k], record, last, file.TickInterval());
+                    verdict = game.isJudged ? game.verdict : SpeedVerdict(shot[k], record, last);
                 }
                 if (IsJudged(verdict)) {
                     s.coreShots++;
