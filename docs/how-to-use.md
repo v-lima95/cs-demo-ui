@@ -218,7 +218,7 @@ All of it counts only the match: warmup is left out.
 
 Judge a player over several demos: one demo's 40 or 50 first shots can swing by 14 points. Each demo adds a row to `%LOCALAPPDATA%\cs-demo-ui\progress.csv`. After the first-shot counts the row holds the match: `kills`, `deaths`, `headshots`, `opening_kills`, `shots`, `shots_hit_enemy` and the rest, and `weapons`, each gun as `name:first shots:accurate` separated by `;`, then `core_shots`, `core_shots_accurate`, `core_accurate_static`, `core_accurate_moving` and `core_accurate_perfect`. Rows from older versions leave those empty.
 
-**Watch again** plays the same demo, **Watch another** goes back to the start, and **Recordings** opens the `startmovie` recordings.
+**Watch again** plays the same demo with the same player, **Watch other player** goes back to its players to pick another, **Watch other demo** goes back to the start, and **Recordings** opens the `startmovie` recordings.
 
 ## CS:GO demos
 

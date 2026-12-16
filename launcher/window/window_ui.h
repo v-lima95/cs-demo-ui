@@ -68,6 +68,7 @@ enum class UiAction {
     OpenX,
     PreviewPick,
     PreviewPlay,
+    WatchOtherPlayer,
 };
 
 struct UiResult {

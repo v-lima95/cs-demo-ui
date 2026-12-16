@@ -600,6 +600,9 @@ void Do(const UiResult& result) {
         case UiAction::PlayAgain:
             StartSession(g_demo, g_follow);
             break;
+        case UiAction::WatchOtherPlayer:
+            StartPreview(g_demo);
+            break;
         case UiAction::PreviewPick:
             if (result.index >= 0 && result.index < (int)g_session.previewPlayers.size()) {
                 g_ui.selected = g_session.previewPlayers[(size_t)result.index].steamId;

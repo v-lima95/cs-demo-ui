@@ -1109,8 +1109,14 @@ UiResult DrawWindowUi(WindowUi* ui) {
                 result.action = UiAction::PlayAgain;
             }
         }
-        next("Watch another");
-        if (Link("Watch another", ui->isCleanup)) {
+        if (!ui->isCleanup && !ui->demoName.empty() && session->isRunning) {
+            next("Watch other player");
+            if (Link("Watch other player")) {
+                result.action = UiAction::WatchOtherPlayer;
+            }
+        }
+        next("Watch other demo");
+        if (Link("Watch other demo", ui->isCleanup)) {
             result.action = UiAction::Back;
         }
         if (NeedsCleanup(*session)) {
