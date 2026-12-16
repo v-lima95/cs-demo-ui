@@ -30,6 +30,7 @@
 #include "hud_contract.h"
 #include "hud_history_file.h"
 #include "hud_shot_index.h"
+#include "match_stats.h"
 #include "player.h"
 #include "status.h"
 #include "summary.h"
@@ -96,6 +97,7 @@ constexpr char kUsage[] =
     "  cs-demo-ui <demo.dem> [options] [-- <CS2 launch options>]\n"
     "  cs-demo-ui --restore      Only remove the HUD an earlier session left in the game.\n"
     "  cs-demo-ui --settings     Print where the panel's settings are.\n"
+    "  cs-demo-ui --preview <demo.dem>  Read the demo and list its map and players, without starting CS2.\n"
     "\n"
     "  --game <folder>           CS2's folder, the one that holds game/cs2.sh. Default: the one Steam installed.\n"
     "  --player <who>            Who the camera follows: auto (your Steam account, the default), off or a SteamID64.\n"
@@ -107,7 +109,7 @@ constexpr char kUsage[] =
     "in ~/.config/cs-demo-ui/cs-demo-ui.ini, one \"name = value\" per line.";
 
 struct Options {
-    enum class Mode { Play, Restore, Settings, Help } mode = Mode::Play;
+    enum class Mode { Play, Restore, Settings, Preview, Help } mode = Mode::Play;
     std::string demo;
     std::string game;
     std::string player;
@@ -133,6 +135,8 @@ Options ParseOptions(int argc, char** argv) {
             options.mode = Options::Mode::Restore;
         } else if (argument == "--settings") {
             options.mode = Options::Mode::Settings;
+        } else if (argument == "--preview") {
+            options.mode = Options::Mode::Preview;
         } else if (argument == "--pause") {
             options.pause = true;
         } else if (argument == "--wait") {
@@ -519,6 +523,16 @@ void SaySummary(const std::string& historyFile, const FollowChoice& follow, cons
         SayLine("No summary of " + SummaryOwner(name) + " shots: the whole demo wasn't read.");
         return;
     }
+    MatchStats stats = SummarizeMatch(file, row, bursts);
+    if (g_isEvents) {
+        for (const std::string& line : MatchStatLines(stats)) {
+            SayAs(kEventStat, line);
+        }
+    } else {
+        SayLine("Match: " + std::to_string(stats.kills) + " kills, " + std::to_string(stats.deaths) + " deaths, " +
+                std::to_string(stats.assists) + " assists, " + std::to_string(stats.headshots) + " headshots, " +
+                std::to_string(stats.shots) + " shots.");
+    }
     if (!hasReliableSpeeds) {
         SayLine("Score unavailable. This demo lacks reliable movement data.");
         return;
@@ -567,7 +581,8 @@ void SaySummary(const std::string& historyFile, const FollowChoice& follow, cons
     char today[16];
     time_t now = time(nullptr);
     strftime(today, sizeof(today), "%Y-%m-%d", localtime(&now));
-    text = ProgressCsvWith(text, ProgressCsvRow(today, demoName, file.MapName(), steamId, summary), steamId, demoName);
+    text = ProgressCsvWith(text, ProgressCsvRow(today, demoName, file.MapName(), steamId, summary, &stats), steamId,
+                           demoName);
     if (WriteFileAtomic(Widen(progress), Widen(progress + ".tmp"), text, &error)) {
         SayLine("  Added to " + progress + ".");
     } else {
@@ -777,6 +792,52 @@ int Play(const Options& options, const LauncherConfig& config, const LinuxGame& 
     return result;
 }
 
+// --preview: reads the whole demo as a session would, so the session after it finds the file made, then lists the
+// match's players for the window to pick one.
+int Preview(const Options& options, const Folders& folders, const std::vector<std::string>& steams) {
+    std::error_code code;
+    fs::path real = fs::canonical(options.demo, code);
+    if (options.demo.empty() || code || !IsFile(real.string())) {
+        SayError("demo not found: " + options.demo);
+        return 1;
+    }
+    std::string demo = real.string();
+    FILE* file = fopen(demo.c_str(), "rb");
+    std::string header(kDemoHeaderBytes, '\0');
+    header.resize(file != nullptr ? fread(header.data(), 1, header.size(), file) : 0);
+    if (file != nullptr) {
+        fclose(file);
+    }
+    if (DemoGameOf(header) != DemoGame::Cs2) {
+        SayError("not a CS2 demo: " + demo);
+        return 1;
+    }
+    uint32_t account = SignedInAccount(steams);
+    if (account != 0) {
+        SayAs(kEventPreviewYou, std::to_string(kSteamId64Base + account));
+    }
+    History history = StartHistory(demo, FolderOfThisProgram() + "/hud-history", folders.data);
+    while (history.reader > 0 && !g_isStopRequested) {
+        usleep(200 * 1000);
+        PollHistory(&history);
+    }
+    if (g_isStopRequested) {
+        StopHistory(&history);
+        return 1;
+    }
+    HudHistoryFile read;
+    std::string error;
+    if (history.file.empty() || !IsFile(history.file) || !read.Open(history.file.c_str(), &error)) {
+        SayError("the demo's players couldn't be read" + (error.empty() ? std::string() : ": " + error));
+        return 1;
+    }
+    for (const PreviewPlayer& player : PreviewPlayers(read)) {
+        SayAs(kEventPreviewPlayer, PreviewPlayerLine(player));
+    }
+    SayAs(kEventPreviewReady, read.MapName());
+    return 0;
+}
+
 int Run(const Options& options) {
     if (options.mode == Options::Mode::Help) {
         SayLine(kUsage);
@@ -805,6 +866,9 @@ int Run(const Options& options) {
     folders.recordings = RecordingsFolder(config.recordings, home);
 
     std::vector<std::string> steams = SteamFolders(home);
+    if (options.mode == Options::Mode::Preview) {
+        return Preview(options, folders, steams);
+    }
     std::string root = !options.game.empty() ? options.game : config.game;
     if (root.empty() && !FindSteamApp(steams, "730", "Counter-Strike Global Offensive", "game/cs2.sh", &root)) {
         // Without CS2 there's no HUD to take out of it: linux/install.sh --uninstall relies on that.

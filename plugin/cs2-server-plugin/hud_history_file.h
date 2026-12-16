@@ -7,7 +7,7 @@
 
 #include "hud_game_shot.h"
 
-constexpr uint32_t kHudHistoryFileVersion = 9;
+constexpr uint32_t kHudHistoryFileVersion = 10;
 constexpr uint32_t kHudHistoryFileOldestVersion = 1;
 constexpr uint32_t kHudHistoryShotsFromGameEvents = 1u << 0;
 constexpr uint32_t kHudHistoryShotTable = 1u << 1;
@@ -98,9 +98,15 @@ const HudFileKick* HudFindKick(const std::vector<HudFileKick>& kicks, int player
 
 HudFileRecord HudDecodeHistoryRecord(const uint8_t* bytes, uint32_t version = kHudHistoryFileVersion);
 
+constexpr int kHudTeamT = 2;
+constexpr int kHudTeamCt = 3;
+
 struct HudFilePlayer {
     uint64_t steamId = 0;
     int controllerIndex = 0;
+    // Version 10: the team on the first and the last tick in the match, kHudTeamT or kHudTeamCt, 0 unknown.
+    int firstTeam = 0;
+    int lastTeam = 0;
     std::string name;
 };
 
@@ -129,6 +135,7 @@ class HudHistoryFile {
     uint64_t PlayerSteamId(int player) const { return players_[player].steamId; }
     int PlayerControllerIndex(int player) const { return players_[player].controllerIndex; }
     const std::string& PlayerName(int player) const { return players_[player].name; }
+    int PlayerFirstTeam(int player) const { return players_[player].firstTeam; }
     const std::vector<HudFilePlayer>& Players() const { return players_; }
 
     int FindPlayer(uint64_t steamId, int controllerIndex) const;

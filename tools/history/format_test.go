@@ -13,7 +13,7 @@ var fixtureFile = filepath.Join("..", "..", "tests", "fixtures", "history.hudhis
 func fixtureParts() (fileHeader, []playerEntry, [][]record, []shotEntry, []killEntry, []kickEntry) {
 	header := fileHeader{firstTick: 100, tickCount: 3, tickInterval: 1.0 / 64, demoSize: 461318231,
 		flags: flagShotTable, mapName: "de_ancient"}
-	players := []playerEntry{{steamID: 76561198246607476, controllerIndex: 9, name: "b1t"},
+	players := []playerEntry{{steamID: 76561198246607476, controllerIndex: 9, firstTeam: 3, lastTeam: 2, name: "b1t"},
 		{steamID: 0, controllerIndex: 3, name: "BOT Kurt with a name far too long to fit in forty-eight bytes"},
 		{steamID: 5, controllerIndex: 6, name: "c"}}
 	a := record{vx: -144.3, vy: 5.98, buttons: 0x8 | 1<<33, itemDef: 7, pawnIndex: 104,

@@ -441,7 +441,7 @@ class Check:
         self.latencies.append(("Open in dialog -> waiting", d.tick - at))
         self.act("Cancel stops before CS2", "link", "Cancel",
                  lambda d: d.phase == "done" and d.find("row", "Stopped"), shot="06-stopped")
-        self.act("Watch another: recent list", "link", "Watch another",
+        self.act("Watch other demo: recent list", "link", "Watch other demo",
                  lambda d: d.phase == "ready" and d.find("recent", os.path.basename(a.demo)), shot="07-recent")
         d = self.dump()
         item = d.find("recent", os.path.basename(a.demo)) if d else None
@@ -520,7 +520,7 @@ class Check:
         self.step("done: the followed player's first shots", summary is not None, summary["text"] if summary else "")
         if d:
             self.latencies.append(("CS2 exited -> done", d.tick - exited))
-        self.act("Watch another: both demos in Recent", "link", "Watch another",
+        self.act("Watch other demo: both demos in Recent", "link", "Watch other demo",
                  lambda d: d.phase == "ready" and d.find("recent", os.path.basename(a.demo2)), shot="12-ready-recent")
 
         # A real drag and drop (OLE, as from Explorer), while blocked again, then cancel.
@@ -535,7 +535,7 @@ class Check:
         self.act("menu opens", "menu", "", lambda d: d.find("item", "About"), shot="14-menu")
         self.act("Remove the HUD from CS2", "item", "Remove the HUD from CS2",
                  lambda d: d.phase == "done" and d.find("row-done", "CS2 is back to normal."), 30, shot="15-cleanup")
-        self.act("Watch another", "link", "Watch another", lambda d: d.phase == "ready")
+        self.act("Watch other demo", "link", "Watch other demo", lambda d: d.phase == "ready")
         self.act("menu opens", "menu", "", lambda d: d.find("item", "About"))
         self.act("About shows the hashes", "item", "About", lambda d: d.find("text", "SHA-256"), shot="16-about")
         self.act("About closes", "link", "Close", lambda d: d.find("drop"))
@@ -563,7 +563,7 @@ class Check:
         source.wait(10)
         self.act("Cancel", "link", "Cancel", lambda d: d.phase == "done")
         self.stop_fake_anticheat()
-        self.act("Watch another", "link", "Watch another", lambda d: d.phase == "ready")
+        self.act("Watch other demo", "link", "Watch other demo", lambda d: d.phase == "ready")
 
     def report(self):
         lines = ["# cs-demo-ui.exe end-to-end check", "", "| Step | Result | Detail | Screenshot |", "|---|---|---|---|"]

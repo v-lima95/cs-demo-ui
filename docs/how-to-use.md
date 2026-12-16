@@ -22,10 +22,11 @@ Nothing goes into CS2 by hand: cs-demo-ui adds the HUD when a demo starts and re
 
 1. Start Steam.
 2. Open `cs-demo-ui.exe` and drop the `.dem` file on its window, or click **Open demo…** or a recent demo. Dragging the demo onto `cs-demo-ui.exe` works too.
-3. CS2 starts the demo with the panel at the right edge. Closing the window while CS2 runs only minimizes it.
-4. Close CS2 when you're done: the window removes the HUD and scores the shots ([When CS2 closes](#when-cs2-closes)).
+3. The window reads the demo (about 10 s) and lists its map and players by the side they started on, with kills, deaths and assists. You're picked when you played in it. Click a player to follow them (bots can't be followed); **Play** with nobody picked leaves the camera to CS2.
+4. **Play**: CS2 starts the demo with the panel at the right edge. Closing the window while CS2 runs only minimizes it.
+5. Close CS2 when you're done: the window removes the HUD and shows the followed player's match ([When CS2 closes](#when-cs2-closes)).
 
-**Camera follows** at the bottom picks who the camera starts on: **you** (the Steam account signed in), **a player** by SteamID64, or **nobody**, which leaves the camera to CS2. The ⋯ menu has **Panel settings**, **Remove the HUD from CS2**, **Open data folder** and **About**. **Details** shows every message.
+The ⋯ menu has **Panel settings**, **Remove the HUD from CS2**, **Open data folder** and **About**. **Details** shows every message.
 
 > **VAC is off while you watch.** CS2 runs the HUD only in `-insecure` mode, so you can't join VAC-secured servers. To play, close CS2 and start it from Steam.
 
@@ -209,10 +210,15 @@ The window removes the HUD ("CS2 is back to normal") and scores the followed pla
 - **The score:** the share of first shots that were accurate. The white mark on the bar is the same player's last 5 other demos (or as many as there are) together. The grey line counts the rest: too early (with their median), kept moving, in the air.
 - **One thing to practise:** the commonest habit among the moving first shots (a key still held, gliding, or firing mid counter-strafe), once at least 3 shots share it.
 - **Left out:** shots marked AT LIMIT or UNKNOWN. A demo without the player's speeds gets no score.
+- **Match:** kills, deaths, assists, K/D, headshot share, opening duels won and lost, rounds with 2 to 5 kills, the median kill distance, and wallbangs, kills through smoke, no-scope and blind kills, flash assists.
+- **Shooting:** shots fired, how many hit an enemy, hits taken, and the bad first shots ◁ BAD SHOT ▷ steps through. Then every shot of the guns ◁ BAD SHOT ▷ looks at (the AK-47, M4A4, M4A1-S, Galil AR, FAMAS, AUG, SG 553 and Desert Eagle), and how many were accurate: a burst's first shot as the score judges it, the rest by movement alone (spray recoil isn't counted against them). The accurate ones are split by speed at the shot, as a share of the gun's max speed: **static** up to 3%, **accurate moving** from 3 to 30%, **perfect** from 30% to the 34% limit; with **inaccurate** (moving, in the air or recovering) they make a table of all those shots.
+- **First shots by weapon:** the share accurate for each gun, most used first.
 
-Judge a player over several demos: one demo's 40 or 50 first shots can swing by 14 points. Each demo adds a row to `%LOCALAPPDATA%\cs-demo-ui\progress.csv`.
+All of it counts only the match: warmup is left out.
 
-**Watch again** plays the same demo, **Watch another** goes back to the start, and **Recordings** opens the `startmovie` recordings.
+Judge a player over several demos: one demo's 40 or 50 first shots can swing by 14 points. Each demo adds a row to `%LOCALAPPDATA%\cs-demo-ui\progress.csv`. After the first-shot counts the row holds the match: `kills`, `deaths`, `headshots`, `opening_kills`, `shots`, `shots_hit_enemy` and the rest, and `weapons`, each gun as `name:first shots:accurate` separated by `;`, then `core_shots`, `core_shots_accurate`, `core_accurate_static`, `core_accurate_moving` and `core_accurate_perfect`. Rows from older versions leave those empty.
+
+**Watch again** plays the same demo with the same player, **Watch other player** goes back to its players to pick another, **Watch other demo** goes back to the start, and **Recordings** opens the `startmovie` recordings.
 
 ## CS:GO demos
 

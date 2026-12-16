@@ -1296,3 +1296,38 @@ had no dashed limit line to check them against, since a dead player holds no gun
   (`m4\panel-steps\game`, shot e1). Then ◁ TICK twice with the history file: before, "graph starts at tick 172129:
   nothing known before it" and an empty graph; now 1,280 ticks from the file, 14 shot markers, the shots and the line
   back. With watched ticks only, the graph came back before too.
+
+### 75. The window's match stats and preview match the shot report
+
+Prototype, 16 Dec 2026. The window lists a demo's players before it plays, and after CS2 closes shows the followed
+player's match, both counted from the history file ([`match_stats.cpp`](../launcher/core/match_stats.cpp)): kills,
+deaths and their flags from the kill table, shots and hits taken from the records on ticks in the match, shots that
+hit an enemy from the shot table, first shots by weapon from the HUD's burst index. The file's version 10 adds each
+player's team. Nothing is measured anew; the counts are checked against the shot report, which reads the demo on its
+own.
+
+- **Offline, 2 demos** (FURIA vs Spirit, Dust II; a matchmaking demo), all 20 players: kills, deaths, shots, shots that
+  hit an enemy, headshot kills, first shots and accurate first shots equal the shot report's `players.csv` and
+  `shots.csv` for every player, 140 of 140 values.
+- **Preview:** a player's deaths count every death in the match, falls and the bomb too, as the report counts; the
+  first draft left those out and read donk 28–17 instead of 28–18.
+- **Accurate shots of the bad-shot guns** (`HudIsDuelGun`: the seven rifles and the Desert Eagle): every judged shot,
+  a burst's first by its burst verdict, the rest by Rule V from its record (`HudJudgeFileShot`), and by the speed
+  rule where the record can't judge (a landing tick without Extra, finding 42); AT LIMIT and UNKNOWN left out.
+  Against the shot report's per-shot `verdict` on all 36 local demos (pro and matchmaking): equal for all 360
+  players, 53,466 of 64,619 shots accurate, 486 of them AUG or SG 553. The first draft left the two landing-tick
+  spray shots among them unjudged (FURIA vs Spirit, Mirage: 241 against 242, 191 against 192); with the speed rule
+  they match (donk on Dust II: 314 of 410).
+- **Static, moving, perfect:** the accurate ones by speed at the shot over the max speed of the record's mode: up to
+  0.03, under 0.30, the rest. On the 36 demos 24,575, 26,569 and 2,322; equal to the report's `speed_ratio` for 352
+  of 360 players. The other 8 differ by one shot each between neighbouring bands, all at a band's edge, where the
+  report rounds: donk's AK shot at Dust II tick 149748 runs 6.4547 u/s, 0.030022 of 215 (moving), which the report
+  writes as 6.45 and 0.0300 (static); KSCERATO's at Inferno 49397, 0.299992 (moving), as 0.3000 (perfect).
+- **progress.csv:** the row gets these counts after the first-shot ones, and `weapons` as `name:first shots:accurate`
+  joined by `;`; `PoolProgress` reads the old columns where they were.
+- **In game,** 16 Dec 2026, the Linux launcher on FURIA vs Spirit, Dust II, following donk, closed after 150 s: the
+  plugin opened the version 10 file and lined it up (65 of 65 moving ticks), and on closing the launcher sent the
+  same counts as offline (28 kills, 18 deaths, 504 shots, 74 hit an enemy, 83 of 111 first shots) and wrote them to
+  `progress.csv`. The window's preview and Play were checked without CS2 (`tests/linux/launcher_check.sh`, offscreen
+  pictures).
+

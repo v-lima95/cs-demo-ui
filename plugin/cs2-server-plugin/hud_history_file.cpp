@@ -246,6 +246,10 @@ bool HudHistoryFile::Read(std::FILE* file, std::string* error) {
         HudFilePlayer player;
         player.steamId = U64(entry.data());
         player.controllerIndex = (int)U32(entry.data() + 8);
+        if (version_ >= 10) {
+            player.firstTeam = entry[12];
+            player.lastTeam = entry[13];
+        }
         player.name = FixedString(entry.data() + kNameOffset, kNameSize);
         players_.push_back(player);
     }

@@ -16,6 +16,8 @@ struct TestPlayer {
     uint32_t controllerIndex;
     std::string name;
     std::vector<HudFileRecord> records;
+    uint8_t firstTeam = 0;
+    uint8_t lastTeam = 0;
 };
 
 struct TestShot {
@@ -71,6 +73,10 @@ inline std::vector<uint8_t> TestFileBytes(int firstTick, int tickCount, const st
         size_t at = headerSize + p * 64;
         TestPut(out, at, &players[p].steamId, 8);
         u32(at + 8, players[p].controllerIndex);
+        if (version >= 10) {
+            out[at + 12] = players[p].firstTeam;
+            out[at + 13] = players[p].lastTeam;
+        }
         memcpy(out.data() + at + 16, players[p].name.data(), players[p].name.size());
         for (int t = 0; t < tickCount; t++) {
             const HudFileRecord& r = players[p].records[(size_t)t];

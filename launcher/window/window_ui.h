@@ -7,9 +7,9 @@
 #include "window_model.h"
 
 inline constexpr float kWindowWidthDips = 560.f;
-inline constexpr float kWindowHeightDips = 480.f;
+inline constexpr float kWindowHeightDips = 640.f;
 
-enum class WindowPhase { Ready, Busy, Done };
+enum class WindowPhase { Ready, Preview, Busy, Done };
 
 struct RecentItem {
     std::string name;
@@ -39,6 +39,8 @@ struct WindowUi {
     WindowChecks checks;
     FollowMode follow = FollowMode::Auto;
     char player[32] = {};
+    // The player picked on the preview, 0 none.
+    uint64_t selected = 0;
     std::string note;
     std::string about;
     bool isDetailsOpen = false;
@@ -64,6 +66,9 @@ enum class UiAction {
     CopyLog,
     OpenYouTube,
     OpenX,
+    PreviewPick,
+    PreviewPlay,
+    WatchOtherPlayer,
 };
 
 struct UiResult {

@@ -1,5 +1,6 @@
 #include "window_model.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <sstream>
 
@@ -20,8 +21,58 @@ bool ParseScore(const std::string& text, WindowScore* score) {
     return true;
 }
 
+int WindowStats::Get(const char* key, int missing) const {
+    for (const auto& value : values) {
+        if (value.first == key) {
+            return value.second;
+        }
+    }
+    return missing;
+}
+
+void WindowStats::Apply(const std::string& line) {
+    std::istringstream stream(line);
+    std::string key;
+    stream >> key;
+    if (key == "weapon") {
+        WindowWeapon weapon;
+        stream >> weapon.firstShots >> weapon.accurate;
+        std::getline(stream >> std::ws, weapon.name);
+        if (stream || !weapon.name.empty()) {
+            weapons.push_back(weapon);
+            isKnown = true;
+        }
+        return;
+    }
+    int value = 0;
+    if (stream >> value) {
+        values.push_back({key, value});
+        isKnown = true;
+    }
+}
+
 void SessionView::Apply(const EventLine& event) {
     const std::string& kind = event.kind;
+    if (kind == kEventStat) {
+        stats.Apply(event.text);
+        return;
+    }
+    if (kind == kEventPreviewPlayer) {
+        PreviewPlayer player;
+        if (ParsePreviewPlayerLine(event.text, &player)) {
+            previewPlayers.push_back(player);
+        }
+        return;
+    }
+    if (kind == kEventPreviewYou) {
+        previewYou = strtoull(event.text.c_str(), nullptr, 10);
+        return;
+    }
+    if (kind == kEventPreviewReady) {
+        isPreviewReady = true;
+        previewMap = event.text;
+        return;
+    }
     if (kind == kEventScore) {
         hasScore = ParseScore(event.text, &score);
         return;

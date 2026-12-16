@@ -229,15 +229,21 @@ std::string ProgressCsvHeader() {
     for (const auto& column : kCounts) {
         header += std::string(",") + column.name;
     }
-    return header + "\n";
+    return header + MatchCsvColumns() + "\n";
 }
 
 std::string ProgressCsvRow(const std::string& date, const std::string& demo, const std::string& map, uint64_t steamId,
-                           const DemoSummary& s) {
+                           const DemoSummary& s, const MatchStats* match) {
     std::ostringstream row;
     row << CsvField(date) << ',' << CsvField(demo) << ',' << CsvField(map) << ',' << steamId;
     for (const auto& column : kCounts) {
         row << ',' << s.*column.count;
+    }
+    if (match != nullptr) {
+        row << MatchCsvFields(*match);
+    } else {
+        std::string columns = MatchCsvColumns();
+        row << std::string((size_t)std::count(columns.begin(), columns.end(), ','), ',');
     }
     row << '\n';
     return row.str();

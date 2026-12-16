@@ -31,7 +31,7 @@ The reader has two other uses: `-repair-to` writes a copy CS2 can play of a demo
 
 Written by [`format.go`](../tools/history/format.go), read by [`hud_history_file.h`](../plugin/cs2-server-plugin/hud_history_file.h). Raw and little-endian, in this order: header, player table, records, shot table, kill table, kick table. 70 MB for a 66-minute HLTV map (10 players, 252,000 ticks). Strings are UTF-8, cut at a character boundary, NUL-terminated. In the tables a float NaN is unknown.
 
-The plugin reads versions 1 to 9:
+The plugin reads versions 1 to 10:
 
 | Version | Adds | Older files read |
 | --- | --- | --- |
@@ -44,6 +44,7 @@ The plugin reads versions 1 to 9:
 | 7 | Shot flag bit 3 (did damage to an enemy) | without it: damage marks stay white |
 | 8 | Velocity modifier: record bytes 24–27 and flag bit 7, records 28 bytes (TAGGED on the player's own tick, finding 55) | 24-byte records; TAGGED from the live readings |
 | 9 | Kick table; header 112 bytes | without kicks |
+| 10 | Player table bytes 12 and 13: the team on the first and the last tick in the match | teams unknown: the window's preview lists every player in one group |
 
 ### Header
 
@@ -74,7 +75,9 @@ At the header size, one 64-byte entry per player:
 | --- | --- | --- |
 | 0 | u64 | Steam ID; 0 for a bot, found by controller index |
 | 8 | u32 | controller entity index |
-| 12 | u32 | 0 |
+| 12 | u8 | team on the first tick in the match: 2 T, 3 CT, 0 unknown (never in the match: a coach, one who left in warmup) |
+| 13 | u8 | team on the last tick in the match |
+| 14 | u16 | 0 |
 | 16 | char[48] | name |
 
 ### Records

@@ -41,7 +41,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-enum class Job { None, Session, Cleanup };
+enum class Job { None, Preview, Session, Cleanup };
 
 constexpr Uint64 kChecksMilliseconds = 2000;
 constexpr char kRootNote[] = "cs-demo-ui runs as root: start it normally, or demos won't start.";
@@ -70,6 +70,8 @@ std::thread g_reader;
 WindowUi g_ui;
 SessionView g_session;
 std::string g_demo;
+// Who the last session followed, for Watch again: a SteamID64, "auto" or "off".
+std::string g_follow = "auto";
 std::vector<std::wstring> g_recent;
 std::vector<std::string> g_recentShown;
 std::string g_home;
@@ -307,6 +309,18 @@ void RefreshChecks() {
     g_ui.checks = checks;
 }
 
+void Do(const UiResult& result);
+
+// You when you played in the demo, else nobody picked: Play then follows nobody.
+void ChooseDefaultPlayer() {
+    g_ui.selected = 0;
+    for (const PreviewPlayer& player : g_session.previewPlayers) {
+        if (player.steamId != 0 && player.steamId == g_session.previewYou) {
+            g_ui.selected = player.steamId;
+        }
+    }
+}
+
 void OnChildEnded() {
     int status = 0;
     int code = waitpid(g_child, &status, 0) == g_child && WIFEXITED(status) ? WEXITSTATUS(status) : 1;
@@ -318,7 +332,23 @@ void OnChildEnded() {
     if (g_reader.joinable()) {
         g_reader.join();
     }
+    Job job = g_job;
     g_job = Job::None;
+    if (job == Job::Preview) {
+        // The preview stays up: Play starts the session. Back left it already.
+        g_session.Finish(code);
+        if (g_ui.phase == WindowPhase::Preview) {
+            ChooseDefaultPlayer();
+            // For tests/linux/launcher_check.sh, which can't click: Play as soon as the players are known.
+            if (!Env("HUD_DEV_WINDOW_AUTOPLAY").empty()) {
+                UiResult play;
+                play.action = UiAction::PreviewPlay;
+                Do(play);
+            }
+        }
+        RefreshChecks();
+        return;
+    }
     g_session.Finish(code);
     g_ui.phase = WindowPhase::Done;
     if ((SDL_GetWindowFlags(g_window) & SDL_WINDOW_INPUT_FOCUS) == 0) {
@@ -417,7 +447,8 @@ void LoadFollow() {
 
 // --- What the window does ---
 
-void StartSession(const std::string& demo) {
+// Reads the demo's players (cs-demo-ui --preview) and shows them; Play starts the session.
+void StartPreview(const std::string& demo) {
     if (IsChildRunning()) {
         return;
     }
@@ -431,11 +462,37 @@ void StartSession(const std::string& demo) {
     g_ui.isDetailsOpen = false;
     g_ui.about.clear();
     g_ui.note.clear();
+    g_ui.selected = 0;
+    g_session = SessionView();
+    g_ui.session = &g_session;
+    g_ui.phase = WindowPhase::Preview;
+    std::string error;
+    if (!StartChild(Job::Preview, {"--events", "--preview", demo}, &error)) {
+        g_session.Apply({kEventRefused, error});
+        g_session.Finish(1);
+    }
+}
+
+void StartSession(const std::string& demo, const std::string& follow) {
+    if (IsChildRunning()) {
+        return;
+    }
+    g_demo = demo;
+    g_follow = follow;
+    Remember(demo);
+    std::string start = ReadStart(demo, std::max(kDemoMapBytes, kDemoHeaderBytes));
+    g_ui.game = "CS2";
+    g_ui.mapName = MapDisplayName(DemoMapName(start));
+    g_ui.demoName = FileName(demo);
+    g_ui.isCleanup = false;
+    g_ui.isDetailsOpen = false;
+    g_ui.about.clear();
+    g_ui.note.clear();
     g_session = SessionView();
     g_ui.session = &g_session;
     g_ui.phase = WindowPhase::Busy;
     std::string error;
-    if (!StartChild(Job::Session, {"--events", "--wait", "--player", FollowText(), demo}, &error)) {
+    if (!StartChild(Job::Session, {"--events", "--wait", "--player", follow, demo}, &error)) {
         g_session.Apply({kEventRefused, error});
         g_session.Finish(1);
         g_ui.phase = WindowPhase::Done;
@@ -537,13 +594,31 @@ void Do(const UiResult& result) {
             break;
         case UiAction::PlayRecent:
             if (result.index >= 0 && result.index < (int)g_recentShown.size()) {
-                StartSession(g_recentShown[result.index]);
+                StartPreview(g_recentShown[result.index]);
             }
             break;
         case UiAction::PlayAgain:
-            StartSession(g_demo);
+            StartSession(g_demo, g_follow);
+            break;
+        case UiAction::WatchOtherPlayer:
+            StartPreview(g_demo);
+            break;
+        case UiAction::PreviewPick:
+            if (result.index >= 0 && result.index < (int)g_session.previewPlayers.size()) {
+                g_ui.selected = g_session.previewPlayers[(size_t)result.index].steamId;
+            }
+            break;
+        case UiAction::PreviewPlay:
+            if (!IsChildRunning()) {
+                StartSession(g_demo, g_ui.selected != 0         ? std::to_string(g_ui.selected)
+                                     : g_session.isPreviewReady ? "off"
+                                                                : "auto");
+            }
             break;
         case UiAction::Back:
+            if (g_job == Job::Preview) {
+                SendCommand(kCommandStop);
+            }
             BackToReady();
             break;
         case UiAction::RetryCleanup:
@@ -604,7 +679,7 @@ void OnDemoGiven(const std::string& path) {
         g_ui.note = "One demo at a time: " + FileName(demo) + " waits in Recent.";
         return;
     }
-    StartSession(demo);
+    StartPreview(demo);
 }
 
 void OnDemosGiven(const std::vector<std::string>& paths) {
@@ -630,7 +705,7 @@ void OnWake() {
         OnDemoGiven(path);
     }
     for (const std::string& path : picked) {
-        StartSession(AbsolutePath(path));
+        StartPreview(AbsolutePath(path));
     }
     OnLines();
 }
@@ -717,7 +792,7 @@ bool ListenForDemos(const std::string& demo) {
 // --- Drawing ---
 
 void WriteDump() {
-    static const char* const phases[] = {"ready", "busy", "done"};
+    static const char* const phases[] = {"ready", "preview", "busy", "done"};
     std::string items;
     for (const UiItem& item : g_drawn) {
         std::string text = item.text;
@@ -928,7 +1003,10 @@ int main(int argc, char** argv) {
                 SetUpWindowStyle(scale);
                 FitWindow(scale);
             } else if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
-                if (g_job != Job::None) {
+                if (g_job == Job::Preview) {
+                    SendCommand(kCommandStop);
+                    isRunning = false;
+                } else if (g_job != Job::None) {
                     SDL_MinimizeWindow(g_window);
                 } else {
                     isRunning = false;
@@ -942,7 +1020,7 @@ int main(int argc, char** argv) {
         OnDemosGiven(dropped);
         if (SDL_GetTicks() >= nextChecks) {
             nextChecks = SDL_GetTicks() + kChecksMilliseconds;
-            if (g_ui.phase == WindowPhase::Ready && !IsChildRunning()) {
+            if ((g_ui.phase == WindowPhase::Ready || g_ui.phase == WindowPhase::Preview) && g_job != Job::Session) {
                 RefreshChecks();
             }
         }
