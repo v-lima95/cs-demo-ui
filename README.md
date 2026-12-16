@@ -4,7 +4,7 @@ See whether your shots were accurate. cs-demo-ui adds a panel to CS2 demos that 
 
 ![CS2 playing a demo, with the cs-demo-ui panel at the right edge of the screen](docs/images/how-to-use/demo-with-panel.jpg)
 
-For the native Linux CS2. It started as a fork of [kauffinger/cs-demo-ui](https://github.com/kauffinger/cs-demo-ui) and goes its own way: Linux only, with the panel drawn through Vulkan, CS2 demos only, and its own additions such as picking the player from the demo's list and the full match stats after a demo. **On Windows, use the original:** [kauffinger/cs-demo-ui releases](https://github.com/kauffinger/cs-demo-ui/releases/latest).
+For the native Linux CS2. It started as a fork of [kauffinger/cs-demo-ui](https://github.com/kauffinger/cs-demo-ui), but know, Linux only, with the panel drawn through Vulkan, CS2 demos only, and its own additions such as picking the player from the demo's list and the full match stats after a demo. **On Windows, use the original:** [kauffinger/cs-demo-ui releases](https://github.com/kauffinger/cs-demo-ui/releases/latest).
 
 Free and open source. **[Download for Linux](https://github.com/v-lima95/cs-demo-ui-linux/releases/latest)** · **[Linux guide](docs/linux.md)** · **[Full guide with screenshots](docs/how-to-use.md)**
 
