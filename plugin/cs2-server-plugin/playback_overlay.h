@@ -90,12 +90,8 @@ bool SeekPlaybackToPreviousHighlight();
 bool SeekPlaybackToNextLowlight();
 bool SeekPlaybackToPreviousLowlight();
 
-#ifdef _WIN32
-void PlaybackOverlayDrawFrame();
-#else
 // Looks up the panel's exports in the Vulkan layer and replays the current state into it. Returns false when an
 // export is missing.
 bool PlaybackOverlayConnectLayer(void* layerLib);
 // Disconnecting hides the panel and forgets the layer.
 void PlaybackOverlayDisconnectLayer();
-#endif

@@ -18,7 +18,7 @@ HUD_LAYER_FLAGS = $(filter-out -shared,$(VULKAN_LAYER_CXXFLAGS)) -DHUD_MINIMAL=1
 	$(if $(VULKAN_HEADERS),-I$(VULKAN_HEADERS)) -Wa,-I$(FONTS)
 
 HUD_PLUGIN_SRC = $(filter-out websocket.cpp buttons_overlay.cpp %/easywsclient.cpp,$(SRC_FILES)) \
-	$(filter-out hud_fonts.cpp hud_memory_probe.cpp,$(wildcard hud_*.cpp)) \
+	$(wildcard hud_*.cpp) \
 	$(ROOT)/shared/gameinfo_session.cpp $(ROOT)/shared/text.cpp $(ROOT)/shared/posix_files.cpp \
 	./deps/imgui/imgui.cpp ./deps/imgui/imgui_draw.cpp ./deps/imgui/imgui_tables.cpp ./deps/imgui/imgui_widgets.cpp
 HUD_LAYER_SRC = $(VULKAN_LAYER_SRC_FILES) ./vulkan-layer/hud_layer.cpp

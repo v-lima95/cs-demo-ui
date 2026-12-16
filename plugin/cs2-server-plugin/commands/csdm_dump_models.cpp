@@ -20,12 +20,8 @@
 #include "schema.h"
 #include "schemasystem/schemasystem.h"
 
-#ifdef _WIN32
-#define CompareIgnoringCase _stricmp
-#else
 #include <strings.h>
 #define CompareIgnoringCase strcasecmp
-#endif
 
 // Offset of the field in the class or one of its bases, -1 when not found.
 static int FindFieldOffset(const CSchemaClassInfo* classInfo, const char* fieldName, int depth = 0) {

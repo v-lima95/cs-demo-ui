@@ -24,12 +24,12 @@
 #include "config.h"
 #include "demo_kind.h"
 #include "events.h"
+#include "files.h"
 #include "game.h"
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 #include "recent.h"
-#include "win_files.h"
 #include "window_model.h"
 #include "window_ui.h"
 
@@ -519,7 +519,6 @@ void StartCleanup() {
     }
 }
 
-// As the Windows launcher's --settings, which opens the file in Notepad.
 void OpenSettings() {
     if (!g_hasGame) {
         g_ui.note = "CS2 isn't installed in any Steam library.";

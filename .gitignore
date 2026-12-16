@@ -1,19 +1,14 @@
 # Build output. Never commit binaries; releases are built by CI.
 out/
 static/
-x64/
-**/x64/
-*.pdb
-*.dll
 *.so
-*.obj
-*.ilk
 
 # IDE
-.vs/
-*.user
 .vscode/
 dist/
+
+# What the unit tests write.
+tests/hud_test_*.hudhist
 
 # Python bytecode
 __pycache__/

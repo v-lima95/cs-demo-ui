@@ -21,7 +21,7 @@ if [ -z "${VULKAN_HEADERS:-}" ] && ! echo '#include <vulkan/vk_layer.h>' | g++ -
     exit 1
 fi
 
-# Not csgo-plugin's SDK: it's large, and the CS:GO plugin is for Windows only.
+# Not csgo-plugin's SDK: it's large, and the CS:GO plugin isn't built.
 if [ ! -e plugin/cs2-server-plugin/deps/s2sdk/public ] || [ ! -e plugin/cs2-server-plugin/deps/imgui/imgui.h ] ||
     [ ! -e tests/deps/doctest/doctest ]; then
     git submodule update --init --depth 1 -- plugin tests

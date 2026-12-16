@@ -3,9 +3,6 @@
 #include <cstdio>
 
 #include "imgui.h"
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 // Merged in this order, each file filling in what the ones before it don't cover. Only two of the six CJK files the
 // game ships are taken: a file is read whole into memory, while glyphs are rasterized only when drawn.
@@ -17,13 +14,11 @@ static const char* const gameFontPaths[] = {
     "/csgo/panorama/fonts/notosanskr-regular.ttf",       // Hangul.
 };
 
-#ifndef _WIN32
 static const char* const emojiFontPaths[] = {
     "/usr/share/fonts/truetype/noto/NotoEmoji-Regular.ttf",
     "/usr/share/fonts/noto/NotoEmoji-Regular.ttf",
     "/usr/share/fonts/google-noto-emoji/NotoEmoji-Regular.ttf",
 };
-#endif
 
 static bool AddFont(const char* path, bool* isFontLoaded) {
     // ImGui asserts when it can't read a font file, and an assert aborts the game so ensure the file exists before
@@ -48,24 +43,11 @@ static bool AddFont(const char* path, bool* isFontLoaded) {
 
 // No font of the game has emoji, so they come from the system.
 static void AddEmojiFont(bool* isFontLoaded) {
-#ifdef _WIN32
-    // Segoe UI Symbol. Segoe UI Emoji next to it is a color font.
-    char windowsDirectory[MAX_PATH];
-    if (GetWindowsDirectoryA(windowsDirectory, MAX_PATH) == 0) {
-        return;
-    }
-
-    char path[MAX_PATH];
-    if (snprintf(path, sizeof(path), "%s/Fonts/seguisym.ttf", windowsDirectory) < (int)sizeof(path)) {
-        AddFont(path, isFontLoaded);
-    }
-#else
     for (const char* path : emojiFontPaths) {
         if (AddFont(path, isFontLoaded)) {
             return;
         }
     }
-#endif
 }
 
 bool LoadOverlayFont(const char* gameDirectory) {

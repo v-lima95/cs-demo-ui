@@ -3,7 +3,7 @@
 
   python -I tools/third_party.py notices [--check]
   python -I tools/third_party.py sbom --version 1.0.0 --output dist/cs-demo-ui.cdx.json
-  python -I tools/third_party.py go-check out/history/hud-history.exe
+  python -I tools/third_party.py go-check out/linux/hud-history
 """
 
 import argparse
@@ -27,7 +27,8 @@ UPSTREAM_COMMIT = pin("upstream_commit")
 GO_TOOLCHAIN = pin("go_toolchain")
 GO_PATCHED = "github.com/markus-wa/demoinfocs-golang/v6"
 
-# The MSVC runtime, linked statically, needs no notice.
+# libstdc++ and libgcc, linked statically, need no notice (GCC Runtime Library Exception). SDL3, linked statically
+# into cs-demo-ui-window, ships its own licence file in the release (linux/package.sh).
 COMPONENTS = [
     {
         "ref": "cs-demo-manager-plugin",
@@ -37,8 +38,7 @@ COMPONENTS = [
         "commit": UPSTREAM_COMMIT,
         "licence": "MIT",
         "licence_file": "plugin/LICENSE",
-        "about": "The plugin cs-demo-ui forks (`plugin/`), in server.dll, and its CS:GO plugin "
-        "(`csgo-plugin/main.cpp`, `csgo-plugin/utils.cpp`), in hud-csgo.dll.",
+        "about": "The plugin cs-demo-ui forks (`plugin/`), in libserver.so and libcs_demo_ui_vulkan_layer.so.",
     },
     {
         "ref": "imgui",
@@ -48,7 +48,8 @@ COMPONENTS = [
         "submodule": f"{DEPS}/imgui",
         "licence": "MIT",
         "licence_file": f"{DEPS}/imgui/LICENSE.txt",
-        "about": "Draws the HUD panel, in server.dll and hud-csgo.dll, and the launcher's window, in cs-demo-ui.exe.",
+        "about": "Draws the HUD panel, in libserver.so and libcs_demo_ui_vulkan_layer.so, and the launcher's window, in "
+        "cs-demo-ui-window.",
     },
     {
         "ref": "nlohmann-json",
@@ -58,8 +59,7 @@ COMPONENTS = [
         "submodule": f"{DEPS}/json",
         "licence": "MIT",
         "licence_file": f"{DEPS}/json/LICENSE.MIT",
-        "about": "Reads and writes the panel settings, in server.dll and hud-csgo.dll; reads them in "
-        "hud-launcher.exe.",
+        "about": "Reads and writes the panel settings, in libserver.so.",
     },
     {
         "ref": "saira-semi-condensed",
@@ -70,7 +70,7 @@ COMPONENTS = [
         "licence": "OFL-1.1",
         "licence_file": "fonts/saira-semi-condensed/OFL.txt",
         "about": "The HUD panel's typeface, Bold and SemiBold, unmodified (`fonts/saira-semi-condensed/`), embedded in "
-        "server.dll, hud-csgo.dll and cs-demo-ui.exe as resources.",
+        "libcs_demo_ui_vulkan_layer.so and cs-demo-ui-window.",
     },
     {
         "ref": "protobuf",
@@ -80,7 +80,7 @@ COMPONENTS = [
         "version": "3.21.8",
         "licence": "BSD-3-Clause",
         "licence_file": f"{DEPS}/s2sdk/thirdparty/protobuf-3.21.8/LICENSE",
-        "about": "Decodes demo messages, in server.dll (linked from s2sdk's prebuilt libprotobuf.lib).",
+        "about": "Decodes demo messages, in libserver.so (linked from s2sdk's prebuilt libprotobuf.a).",
     },
     {
         "ref": "s2sdk",
@@ -89,28 +89,11 @@ COMPONENTS = [
         "repo": "alliedmodders/s2sdk",
         "submodule": f"{DEPS}/s2sdk",
         "licence": None,
-        "about": "Valve's engine headers the plugin compiles against, in server.dll.",
+        "about": "Valve's engine headers the plugin compiles against, in libserver.so.",
         "terms": (
             "The plugin is built against Valve's Source 2 SDK headers as published in AlliedModders' s2sdk. Those files "
             "carry \"Copyright Valve Corporation, All rights reserved.\" They are not covered by the MIT licence or by "
             "any other open-source licence, and s2sdk ships no licence file. Valve's terms apply to that code."
-        ),
-    },
-    {
-        "ref": "hl2sdk-csgo",
-        "name": "Source SDK for CS:GO (AlliedModders hl2sdk, csgo branch)",
-        "supplier": "Valve Corporation; AlliedModders",
-        "repo": "alliedmodders/hl2sdk",
-        "submodule": "csgo-plugin/deps/hl2sdk",
-        "licence": None,
-        "sbom_licence": "Valve Source SDK terms (all rights reserved)",
-        "about": "Valve's engine headers and the tier1 and mathlib libraries the CS:GO plugin is built with, in "
-        "hud-csgo.dll.",
-        "terms": (
-            "The CS:GO plugin is built against Valve's Source SDK for CS:GO as published in AlliedModders' hl2sdk "
-            "(csgo branch), and links its tier1 and mathlib libraries. Those files carry \"Copyright Valve "
-            "Corporation, All rights reserved.\" They are not covered by the MIT licence or by any other open-source "
-            "licence, and hl2sdk ships no licence file. Valve's terms apply to that code."
         ),
     },
 ]
@@ -135,32 +118,32 @@ def go_module(ref, name, supplier, module, version, repo, licence, licence_file,
 GO_MODULES = [
     go_module("demoinfocs-golang", "demoinfocs-golang", "Markus Walther", "github.com/markus-wa/demoinfocs-golang/v6",
               "v6.0.0-rc.1.0.20261112142142-3818448a5324", "markus-wa/demoinfocs-golang", "MIT", "demoinfocs-golang.txt", "LICENSE.md",
-              "Reads the demo, in hud-history.exe. Built without its live CSTV broadcast reader, its only network code "
-              "(`tools/history/build.ps1` leaves out the one line of `pkg/demoinfocs/parser.go` that refers to it)."),
+              "Reads the demo, in hud-history. Built without its live CSTV broadcast reader, its only network code "
+              "(`tools/history/build.sh` leaves out the one line of `pkg/demoinfocs/parser.go` that refers to it)."),
     go_module("go-unassert", "go-unassert", "Markus Walther", "github.com/markus-wa/go-unassert", "v0.1.3",
               "markus-wa/go-unassert", "MIT", "go-unassert.txt", "LICENSE.md",
-              "Used by demoinfocs-golang, in hud-history.exe."),
+              "Used by demoinfocs-golang, in hud-history."),
     go_module("gobitread", "gobitread", "Markus Walther", "github.com/markus-wa/gobitread", "v0.2.5",
               "markus-wa/gobitread", "MIT", "gobitread.txt", "LICENSE.md",
-              "Used by demoinfocs-golang, in hud-history.exe."),
+              "Used by demoinfocs-golang, in hud-history."),
     go_module("godispatch", "godispatch", "Markus Walther", "github.com/markus-wa/godispatch", "v1.5.1",
               "markus-wa/godispatch", "MIT", "godispatch.txt", "LICENSE.md",
-              "Used by demoinfocs-golang, in hud-history.exe."),
+              "Used by demoinfocs-golang, in hud-history."),
     go_module("ice-cipher-go", "ice-cipher-go", "Markus Walther", "github.com/markus-wa/ice-cipher-go", "v1.0.0",
               "markus-wa/ice-cipher-go", "MIT", "ice-cipher-go.txt", "LICENSE.md",
-              "Used by demoinfocs-golang, in hud-history.exe."),
+              "Used by demoinfocs-golang, in hud-history."),
     go_module("quickhull-go", "quickhull-go", "Markus Walther", "github.com/markus-wa/quickhull-go/v2", "v2.2.0",
               "markus-wa/quickhull-go", "MIT", "quickhull-go.txt", "LICENSE.md",
-              "Used by demoinfocs-golang, in hud-history.exe."),
+              "Used by demoinfocs-golang, in hud-history."),
     go_module("golang-geo", "S2 geometry library in Go (golang/geo)", "Google", "github.com/golang/geo",
               "v0.0.0-20230421003525-6adc56603217", "golang/geo", "Apache-2.0", "geo.txt", "LICENSE",
-              "Vector types used by demoinfocs-golang, in hud-history.exe."),
+              "Vector types used by demoinfocs-golang, in hud-history."),
     go_module("golang-snappy", "Snappy compression in Go (golang/snappy)", "The Snappy-Go Authors",
               "github.com/golang/snappy", "v1.0.0", "golang/snappy", "BSD-3-Clause", "snappy.txt", "LICENSE",
-              "Decompresses demo data for demoinfocs-golang, in hud-history.exe."),
+              "Decompresses demo data for demoinfocs-golang, in hud-history."),
     go_module("protobuf-go", "Go Protocol Buffers", "The Go Authors", "google.golang.org/protobuf", "v1.36.12",
               "protocolbuffers/protobuf-go", "BSD-3-Clause", "protobuf-go.txt", "LICENSE",
-              "Decodes demo messages for demoinfocs-golang, in hud-history.exe."),
+              "Decodes demo messages for demoinfocs-golang, in hud-history."),
 ]
 GO_STDLIB = {
     "ref": "go-stdlib",
@@ -170,7 +153,7 @@ GO_STDLIB = {
     "repo": "golang/go",
     "licence": "BSD-3-Clause",
     "licence_file": f"{GO_LICENCES}/go.txt",
-    "about": f"Compiled into hud-history.exe ({GO_TOOLCHAIN}).",
+    "about": f"Compiled into hud-history ({GO_TOOLCHAIN}).",
     "purl": f"pkg:golang/stdlib@{GO_TOOLCHAIN.removeprefix('go')}",
 }
 COMPONENTS += GO_MODULES + [GO_STDLIB]
@@ -178,7 +161,8 @@ COMPONENTS += GO_MODULES + [GO_STDLIB]
 NOT_INCLUDED = (
     "Not in the release binaries: easywsclient (CS Demo Manager's WebSocket client, compiled out of this build so the "
     "plugin opens no sockets), demoinfocs-golang's live CSTV broadcast reader (`pkg/demoinfocs/cstv`, an HTTP client, "
-    "left out of hud-history.exe's build so it has no network code) and doctest (unit tests only)."
+    "left out of hud-history's build so it has no network code), doctest (unit tests only), and the CS:GO plugin's "
+    "source (`csgo-plugin/`, from CS Demo Manager, with AlliedModders' hl2sdk), kept for a later port and not built."
 )
 
 
@@ -203,8 +187,8 @@ def make_notices() -> str:
     lines = [
         "# Third-party notices",
         "",
-        "cs-demo-ui's release binaries, `server.dll`, `hud-csgo.dll`, `cs-demo-ui.exe`, `hud-launcher.exe` and "
-        "`hud-history.exe`, contain code from these projects, under these terms.",
+        "cs-demo-ui's release binaries, `libserver.so`, `libcs_demo_ui_vulkan_layer.so`, `cs-demo-ui`, "
+        "`cs-demo-ui-window` and `hud-history`, contain code from these projects, under these terms.",
         "",
         "Generated by `tools/third_party.py notices`; don't edit by hand.",
         "",
@@ -313,7 +297,7 @@ def go_check(binary: Path) -> list[str]:
     # Go writes the replacement's path into the build info.
     if set(replaced) != {GO_PATCHED} or not replaced[GO_PATCHED].startswith("../"):
         problems.append(f"replaced modules {replaced}, expected only {GO_PATCHED}, by a relative path")
-    for key, value in {"-trimpath": "true", "CGO_ENABLED": "0", "GOOS": "windows", "GOARCH": "amd64"}.items():
+    for key, value in {"-trimpath": "true", "CGO_ENABLED": "0", "GOOS": "linux", "GOARCH": "amd64"}.items():
         if settings.get(key) != value:
             problems.append(f"build setting {key}={settings.get(key)}, expected {value}")
 
@@ -341,7 +325,7 @@ def main() -> int:
     sbom = commands.add_parser("sbom", help="write a CycloneDX SBOM")
     sbom.add_argument("--version", required=True)
     sbom.add_argument("--output", type=Path, required=True)
-    check = commands.add_parser("go-check", help="check hud-history.exe links exactly the Go modules listed")
+    check = commands.add_parser("go-check", help="check hud-history links exactly the Go modules listed")
     check.add_argument("binary", type=Path)
     args = parser.parse_args()
 

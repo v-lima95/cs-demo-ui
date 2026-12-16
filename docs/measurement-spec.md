@@ -87,7 +87,7 @@ What each panel value means, its source, check and tolerance. How the checks run
 
 - **Source:** ground = `m_hGroundEntity` set. Speed rule: `HudSpeedAccuracyFor` ([`hud_weapon.h`](../plugin/cs2-server-plugin/hud_weapon.h)). The ±0.05 u/s band is the demo's precision (findings 10, 32, 33). Borderline shots get AT LIMIT, no timing, and stay out of the first-shot count.
 - **Tolerance:** at least 99.5% against the reference's speed, ground flag and own limit (3), ignoring 1 tick either side of a crossing, jump or landing.
-- **Unknown:** ground flag unreadable (e.g. a field a CS2 update renamed): UNKNOWN in grey, line "can't tell if in the air"; shots UNKNOWN, no timing, out of the first-shot count (G5). In-game check: `validate.ps1 -ForceGroundUnknown`. Scope unreadable for a gun with a scoped speed: "limit unknown", UNKNOWN, "can't tell if scoped" (finding 49).
+- **Unknown:** ground flag unreadable (e.g. a field a CS2 update renamed): UNKNOWN in grey, line "can't tell if in the air"; shots UNKNOWN, no timing, out of the first-shot count (G5). In-game check: `HUD_DEV_FORCE_GROUND_UNKNOWN=1`. Scope unreadable for a gun with a scoped speed: "limit unknown", UNKNOWN, "can't tell if scoped" (finding 49).
 - **Open:** a player on a ladder has no ground entity, so should read IN AIR; not yet seen in a log (G7).
 
 ### 6. Distance to the limit
@@ -234,7 +234,7 @@ What each panel value means, its source, check and tolerance. How the checks run
 | G7 | Ladders read as IN AIR | Find ladder ticks in the corpus (move type in the reference); decide what to show |
 | G8 | Shots and verdicts are covered for few weapons and situations | Coverage table from the reference: ticks and shots per weapon, mode and situation, flagging thin ones |
 | G9 | Ticks and shots next to a crossing are left out of the checks | Score them separately, at the same-tick standard |
-| G11 | What's drawn isn't checked | Reference images of [`tools/hud_preview`](../tools/hud_preview) for fixed frames, compared in CI |
+| G11 | What's drawn isn't checked | Reference images of the panel for fixed frames, drawn without CS2 by [`tools/linux_layer_check`](../tools/linux_layer_check/build.sh), compared in CI |
 
 All four can be closed offline, without CS2.
 

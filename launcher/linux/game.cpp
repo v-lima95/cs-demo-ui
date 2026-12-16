@@ -12,10 +12,10 @@
 #include <sstream>
 
 #include "config.h"
+#include "files.h"
 #include "gameinfo_session.h"
 #include "hud_contract.h"
 #include "vdf.h"
-#include "win_files.h"
 
 namespace fs = std::filesystem;
 

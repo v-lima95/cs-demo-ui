@@ -9,7 +9,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIREMENTS = os.path.join(ROOT, "tools", "requirements-format.txt")
-INSTALLED = os.path.join("out", "clang-format", "clang_format", "data", "bin", "clang-format.exe")
+INSTALLED = os.path.join("out", "clang-format", "clang_format", "data", "bin", "clang-format")
 
 
 def required_major():
@@ -36,7 +36,15 @@ def find_clang_format(may_install):
     for checkout in ROOT, main_checkout():
         if os.path.exists(os.path.join(checkout, INSTALLED)):
             return os.path.join(checkout, INSTALLED)
-    return install() if may_install else shutil.which("clang-format")
+    system = shutil.which("clang-format")
+    if system and major_of(system) == required_major():
+        return system
+    return install() if may_install else system
+
+
+def major_of(clang_format):
+    version = subprocess.run([clang_format, "--version"], capture_output=True, text=True, check=True).stdout
+    return version.split("version ")[-1].split(".")[0]
 
 
 def sources():
@@ -67,15 +75,12 @@ def main():
     clang_format = args.clang_format or find_clang_format(args.install)
     if not clang_format:
         sys.exit("clang-format not found: run with --install, or pass --clang-format")
-    version = subprocess.run([clang_format, "--version"], capture_output=True, text=True, check=True).stdout
-    major = version.split("version ")[-1].split(".")[0]
-    if major != required_major():
-        sys.exit(f"need clang-format {required_major()}, got: {version.strip()}")
+    if major_of(clang_format) != required_major():
+        sys.exit(f"need clang-format {required_major()}, got {clang_format}'s {major_of(clang_format)}")
 
     files = list(sources())
     mode = ["--dry-run", "--Werror"] if args.check else ["-i"]
     failed, unexplained = [], False
-    # Windows caps a command line at 32k characters.
     for start in range(0, len(files), 50):
         batch = files[start:start + 50]
         result = subprocess.run([clang_format, "--style=file", *mode, *batch], cwd=ROOT,

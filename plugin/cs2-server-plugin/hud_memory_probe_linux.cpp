@@ -7,7 +7,6 @@
 #include "hud_memory_probe.h"
 
 static std::atomic<int> probeFaults{0};
-// File scope, not function-local: tools/test_build_folder.py holds every hud_ file to that.
 static const uintptr_t pageSize = (uintptr_t)sysconf(_SC_PAGESIZE);
 static const pid_t self = getpid();
 

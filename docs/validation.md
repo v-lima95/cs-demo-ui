@@ -30,12 +30,11 @@ per-shot values. What each number means and what checks it: [measurement-spec.md
      going down instead. Empty-magazine clicks are marked `dry` and left out ([15](#15-the-reference-counted-empty-magazine-clicks-as-shots)).
    - `-rounds`: round start ticks (demoinfocs' `RoundStart`). The HUD counts `m_nRoundStartCount`.
    - `-hurts`: `player_hurt` events, both teams, and whether a gun did it ([37](#37-hit-marks-and-tagged), [54](#54-graph-zoom-and-a-mark-at-a-shot-that-did-damage)).
-2. **In-game log.** [`tools/testbench.ps1`](../tools/testbench.ps1) `-Csv` plays the demo in the CS2 test copy with
-   `HUD_CSV=1`. The plugin writes `hud-ticks.csv`, one row per demo tick shown, for the watched player, as the panel
+2. **In-game log.** The demo plays in CS2 with `HUD_CSV=1`. The plugin writes `hud-ticks.csv`, one row per demo tick shown, for the watched player, as the panel
    shows it; also `hud-frames.csv` (every frame), `hud-undrawn.csv` (ticks without a frame), `hud-shots.csv` (every
    player's shots).
 3. **Comparison.** [`tools/compare_reference.py`](../tools/compare_reference.py) joins the two on player and server
-   tick and applies the checks below. [`tools/validate.ps1`](../tools/validate.ps1) runs all three for one demo.
+   tick and applies the checks below.
 
 ### Checks
 
@@ -100,25 +99,21 @@ Both sides judge the same way:
 
 ## Running it
 
-Build the reference parser (`out/reference/reference.exe`) with the pinned Go:
+The findings up to this project's Linux-only version were run on Windows by `tools/validate.ps1` and
+`tools/testbench.ps1` (in git history before their removal): segments of a demo played in a separate copy of CS2,
+then compared. A Linux runner is still to be written. Its pieces:
 
 ```bash
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1 -Ci
+(cd tools/reference && go build -o ../../out/reference/reference .)
+out/reference/reference -demo match.dem -out match.reference.csv -shots match.shots.csv
+python3 -I tools/compare_reference.py match.reference.csv hud-ticks.csv --shots match.shots.csv
 ```
 
-```bash
-powershell -NoProfile -File tools/validate.ps1 -Demo ../demos/match.dem -OutDir ../m4/match -Segments 7919:1,34098:4
-```
-
-- **`-Segments tick:player`:** seek to the demo tick, spectate the player, log for the set time. The player is the
-  number `spec_player` takes: the controller entity index (the shot report's `slot`), past 10 on HLTV demos; names read
-  as 0. A player dead at the seek isn't switched to, so seek to a round start (the reference's `freezetime` column).
-  `spec_player` runs 16 ticks after the seek from an actions file beside a hard link of the demo in `-OutDir\demo`
-  ([27](#27-spec_player-ran-before-the-seek-landed)).
-- **Output** in `-OutDir`: logs, `report.txt`, `summary.json`.
-- **TrueView off (T3):** `-GameArgs '+cl_demo_predict','0'`. **Slow motion:** `-AfterSeek 'demo_timescale 0.1'`, or a
-  sequence file (`<demo>.dem.json`).
-- A seek into a pause or the freeze time after the last round gives "no data" ([6](#6-a-pause-or-freeze-time-gives-no-movement-to-line-up)).
+`hud-ticks.csv` and the other logs come from a run with `HUD_CSV=1` (written next to `csdm.log`). `HUD_DEV_EXEC`
+runs console commands once the demo plays, e.g. the seek and `spec_player` of a segment: `spec_player` takes the
+controller entity index (the shot report's `slot`), past 10 on HLTV demos, and doesn't switch to a player dead at the
+seek, so seek to a round start (the reference's `freezetime` column). A seek into a pause or the freeze time after the
+last round gives "no data" ([6](#6-a-pause-or-freeze-time-gives-no-movement-to-line-up)).
 
 ## Corpus
 

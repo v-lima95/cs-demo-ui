@@ -12,6 +12,7 @@
 #include "convars.h"
 #include "entity2/entityidentity.h"
 #include "entity_system.h"
+#include "files.h"
 #include "hud_contract.h"
 #include "hud_convars.h"
 #include "hud_csv.h"
@@ -43,7 +44,6 @@
 #include "player_controllers.h"
 #include "plugin.h"
 #include "schema.h"
-#include "win_files.h"
 
 static HudFrameReading snapshot;
 static HudVelocityTracker velocityTracker;

@@ -11,15 +11,14 @@ VERSION ?= dev
 hud = $(foreach name,$(1),$(PLUGIN)/hud_$(name).cpp)
 core = $(foreach name,$(1),$(ROOT)/launcher/core/$(name).cpp)
 
-# -Wno-unknown-pragmas: summary.cpp has MSVC's.
-FLAGS = -std=c++17 -Wall -Wextra -Wno-unknown-pragmas -DHUD_MINIMAL=1 -I$(ROOT)/launcher/core \
+FLAGS = -std=c++17 -Wall -Wextra -DHUD_MINIMAL=1 -I$(ROOT)/launcher/core \
 	-I$(ROOT)/launcher/linux -I$(ROOT)/shared -I$(PLUGIN) -MMD -MP
 
 COMMON = $(call core,command_line config demo_kind events history_cache match_stats player status summary vdf) \
 	$(call hud,history_file shot_index kills shots recovery game_shot fire_bullets weapon velocity hits playback \
 	settings player_clock history_store live_shot tally follow panel_model speed_history) \
 	$(wildcard $(ROOT)/shared/*.cpp)
-LAUNCHER = $(filter-out %/win_files.cpp,$(COMMON)) $(ROOT)/launcher/linux/game.cpp $(ROOT)/launcher/linux/main.cpp
+LAUNCHER = $(COMMON) $(ROOT)/launcher/linux/game.cpp $(ROOT)/launcher/linux/main.cpp
 
 # The window: launcher/window's drawing on SDL3, with the launcher's code minus its main.
 IMGUI = $(PLUGIN)/deps/imgui
@@ -34,10 +33,8 @@ SDL_LIBS = $(shell pkg-config --libs sdl3 2>/dev/null)
 WINDOW_FLAGS = -O2 -I$(IMGUI) -I$(IMGUI)/backends -I$(ROOT)/launcher/window $(SDL_CFLAGS) \
 	-DHUD_VERSION=\"$(VERSION)\" -Wa,-I$(ROOT)/fonts/saira-semi-condensed
 
-# Left out: the tests of the Windows launcher, its window and the CS:GO plugin.
-TESTS = $(filter-out %/test_csgo_session.cpp %/test_session.cpp %/test_kills.cpp %/test_launcher_status.cpp, \
-	$(wildcard $(ROOT)/tests/*.cpp)) $(filter-out %/main.cpp,$(LAUNCHER)) \
-	$(call core,recent window_model journal) $(call hud,fields panel_layout csv_rows keys) \
+TESTS = $(wildcard $(ROOT)/tests/*.cpp) $(filter-out %/main.cpp,$(LAUNCHER)) \
+	$(call core,recent window_model) $(call hud,fields panel_layout csv_rows keys) \
 	$(wildcard $(ROOT)/tests/linux/*.cpp) $(PLUGIN)/hud_memory_probe_linux.cpp
 
 object = $(OBJ)/$(1)/$(subst ../,,$(basename $(2))).o

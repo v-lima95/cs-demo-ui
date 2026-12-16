@@ -10,11 +10,7 @@
 #include "memory.h"
 #include "plugin.h"
 
-#ifdef _WIN32
-#include <windows.h>
-#else
 #include <dlfcn.h>
-#endif
 
 // Reverse-engineering aid for the _Unknown_ slots of IDemoPlayer (cdll_interfaces.h): prints each vtable slot as
 // module+offset and the object's RTTI class name for tools/dump-vtable.py. Slot numbers match the header's :NNN
@@ -24,25 +20,6 @@
 // Resolves which loaded module contains `address`, false when none does. Symbols aren't looked up since Valve strips
 // them from the shipped binaries.
 static bool ResolveModule(void* address, const char** moduleName, void** moduleBase) {
-#ifdef _WIN32
-    HMODULE module = NULL;
-    if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                            (LPCSTR)address, &module) ||
-        module == NULL) {
-        return false;
-    }
-
-    static char path[MAX_PATH];
-    if (GetModuleFileNameA(module, path, sizeof(path)) == 0) {
-        return false;
-    }
-
-    const char* fileName = strrchr(path, '\\');
-    *moduleName = fileName != NULL ? fileName + 1 : path;
-    *moduleBase = (void*)module;
-
-    return true;
-#else
     Dl_info info;
     if (dladdr(address, &info) == 0 || info.dli_fname == NULL || info.dli_fbase == NULL) {
         return false;
@@ -53,7 +30,6 @@ static bool ResolveModule(void* address, const char** moduleName, void** moduleB
     *moduleBase = info.dli_fbase;
 
     return true;
-#endif
 }
 
 static void LogModuleRelativeAddress(const char* label, void* address) {
@@ -71,10 +47,6 @@ static void LogModuleRelativeAddress(const char* label, void* address) {
 // of the Linux binaries. Returns NULL when that chain doesn't lead to a readable name, and on Windows where MSVC lays
 // out RTTI differently.
 static const char* GetTypeinfoName(void* object) {
-#ifdef _WIN32
-    (void)object;
-    return NULL;
-#else
     void** vtable = *(void***)object;
     if (!IsReadableMemory(&vtable[-1], sizeof(void*)) || !IsObject(vtable[-1])) {
         return NULL;
@@ -86,7 +58,6 @@ static const char* GetTypeinfoName(void* object) {
     }
 
     return name;
-#endif
 }
 
 CON_COMMAND(

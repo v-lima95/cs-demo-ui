@@ -66,7 +66,7 @@ python -I tools/watch_list.py ../reports/video1.json --player Me --first over --
   - `list.csv`: the duels in playing order, with opponent, weapon, how early and the result (an edit list)
   - `README.txt`
 
-Drag a demo from that folder onto `hud-launcher.exe`. The plugin reads `<demo>.dem.json` when the demo loads (CS Demo
+Open a demo from that folder with cs-demo-ui. The plugin reads `<demo>.dem.json` when the demo loads (CS Demo
 Manager's sequence format, [`sequences.cpp`](../plugin/cs2-server-plugin/sequences.cpp)): `demo_gototick` to each duel,
 `spec_mode 1` and `spec_player <slot>`, `demo_timescale` around the shot, `demo_pause` at the end. Original demos never
 get a `.json`, so normal playback is unaffected.

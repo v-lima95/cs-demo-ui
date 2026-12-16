@@ -1,14 +1,16 @@
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
+#include "files.h"
 #include "hud_fields.h"
 #include "hud_shot_index.h"
+#include "match_stats.h"
 #include "player.h"
 #include "status.h"
 #include "summary.h"
-#include "win.h"
 #include "window_model.h"
 
 TEST_CASE("launcher status: the plugin's log lines, in any chunks, said once each in plain words") {
@@ -103,24 +105,6 @@ TEST_CASE("launcher status: the CS2 version against the one the release was chec
     CHECK(Cs2VersionLine("", "1.41.9.5").empty());
 }
 
-TEST_CASE("launcher status: Windows refused the game the plugin") {
-    const wchar_t* logged = L"\\Device\\HarddiskVolume4\\Games\\CS2\\game\\csgo\\cs_demo_ui\\bin\\server.dll";
-    CHECK(IsDevicePathOf(logged, L"C:\\Games\\CS2\\game\\csgo\\cs_demo_ui\\bin\\server.dll"));
-    CHECK(IsDevicePathOf(logged, L"d:\\games\\cs2\\game\\csgo\\cs_demo_ui\\bin\\SERVER.DLL"));
-    CHECK_FALSE(IsDevicePathOf(logged, L"C:\\Games\\CS2\\game\\csgo\\bin\\win64\\server.dll"));
-    CHECK_FALSE(IsDevicePathOf(L"C:\\Games\\CS2\\game\\csgo\\cs_demo_ui\\bin\\server.dll",
-                               L"C:\\Games\\CS2\\game\\csgo\\cs_demo_ui\\bin\\server.dll"));
-    CHECK_FALSE(IsDevicePathOf(logged, L"server.dll"));
-
-    CHECK(PluginBlockedLine("server.dll", "VerifiedAndReputableDesktop", "CS2") ==
-          "Error: Windows' Smart App Control blocked the HUD (server.dll) because cs-demo-ui isn't signed yet, so "
-          "CS2 was closed. cs-demo-ui can't run while Smart App Control is on.");
-    CHECK(PluginBlockedLine("hud-csgo.dll", "Contoso", "CS:GO") ==
-          "Error: Windows blocked the HUD (hud-csgo.dll, policy \"Contoso\"), so CS:GO was closed.");
-
-    CHECK(BlockedLoadsSince(FileTimeNow() + 10000000).empty());
-}
-
 TEST_CASE("launcher summary: someone else's shots by their name, the account signed in's as yours") {
     DemoSummary s;
     s.firstShots = 45;
@@ -185,15 +169,15 @@ TEST_CASE("launcher player: auto, off or a SteamID64, in any case") {
 }
 
 TEST_CASE("launcher player: the Steam account signed in, one set, or nobody") {
-    FollowChoice me = ChooseFollowPlayer(Follow(""), "hud-launcher.ini", 37106623);
+    FollowChoice me = ChooseFollowPlayer(Follow(""), "cs-demo-ui.ini", 37106623);
     CHECK(me.steamId == kSteamId64Base + 37106623);
     CHECK(me.steamId == 76561197997372351ULL);
     CHECK(ChooseFollowPlayer(Follow("AUTO"), "--player", 37106623).steamId == 76561197997372351ULL);
-    CHECK(ChooseFollowPlayer(Follow(""), "hud-launcher.ini", 0).steamId == 0);
+    CHECK(ChooseFollowPlayer(Follow(""), "cs-demo-ui.ini", 0).steamId == 0);
     CHECK(ChooseFollowPlayer(Follow("off"), "--player", 37106623).steamId == 0);
-    FollowChoice set = ChooseFollowPlayer(Follow("76561198200982290"), "hud-launcher.ini", 37106623);
+    FollowChoice set = ChooseFollowPlayer(Follow("76561198200982290"), "cs-demo-ui.ini", 37106623);
     CHECK(set.steamId == 76561198200982290ULL);
-    CHECK(set.how == "player 76561198200982290 (hud-launcher.ini)");
+    CHECK(set.how == "player 76561198200982290 (cs-demo-ui.ini)");
     CHECK(me.isYou);
     CHECK_FALSE(set.isYou);
     FollowChoice mine = ChooseFollowPlayer(Follow("76561197997372351"), "--player", 37106623);
@@ -410,9 +394,12 @@ TEST_CASE("launcher summary: progress.csv counts recovering, and a file from bef
     s.accurate = 20;
     s.counterStrafing = 2;
     s.recovering = 3;
-    CHECK(ProgressCsvHeader().find(",counter_strafing,recovering\n") != std::string::npos);
+    CHECK(ProgressCsvHeader().find(",counter_strafing,recovering,") != std::string::npos);
+    // Without the match's stats, their columns stay empty after recovering.
     std::string row = ProgressCsvRow("2026-11-06", "b.dem", "m", kMe, s);
-    CHECK(row.substr(row.size() - 5) == ",2,3\n");
+    const std::string columns = MatchCsvColumns();
+    const std::string empty(std::count(columns.begin(), columns.end(), ','), ',');
+    CHECK(row.substr(row.size() - 5 - empty.size()) == ",2,3" + empty + "\n");
 
     const std::string oldRow = "2026-11-01,a.dem,m,76561197997372351,30,15,0,0,-1,0,0,0,0,0,0,0,0\n";
     std::string old =

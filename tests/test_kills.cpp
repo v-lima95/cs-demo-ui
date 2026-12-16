@@ -5,10 +5,10 @@
 #include <string>
 #include <vector>
 
+#include "files.h"
 #include "history_test_file.h"
 #include "hud_kills.h"
 #include "hud_panel_layout.h"
-#include "win.h"
 
 namespace {
 
@@ -334,15 +334,6 @@ TEST_CASE("buttons panel: docked on top of the main panel, right edges lined up,
     CHECK_FALSE(HudIsNearDock(1575.f, 370.f, 1560.f, 370.f, 1.f));
     CHECK(HudIsNearDock(1575.f, 370.f, 1560.f, 370.f, 1.5f));
     CHECK_FALSE(HudIsNearDock(1560.f, 300.f, 1560.f, 370.f, 1.f));
-}
-
-TEST_CASE("the data folder: LOCALAPPDATA's cs-demo-ui, none without it") {
-    std::wstring before = GetEnv(L"LOCALAPPDATA");
-    SetEnvironmentVariableW(L"LOCALAPPDATA", L"C:\\Users\\a\\AppData\\Local");
-    CHECK(HudDataFolder() == L"C:\\Users\\a\\AppData\\Local\\cs-demo-ui");
-    SetEnvironmentVariableW(L"LOCALAPPDATA", nullptr);
-    CHECK(HudDataFolder().empty());
-    SetEnvironmentVariableW(L"LOCALAPPDATA", before.empty() ? nullptr : before.c_str());
 }
 
 namespace {

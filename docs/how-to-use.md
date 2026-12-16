@@ -1,6 +1,6 @@
 # How to use cs-demo-ui
 
-cs-demo-ui adds a panel to CS2 demo playback, and to CS:GO's ([CS:GO demos](#csgo-demos)). For the player you're watching it shows whether they can shoot accurately, how far they are from their weapon's speed limit, and how each shot was timed against their stop.
+cs-demo-ui adds a panel to CS2 demo playback in the native Linux CS2. For the player you're watching it shows whether they can shoot accurately, how far they are from their weapon's speed limit, and how each shot was timed against their stop.
 
 ![CS2 playing a demo of FURIA vs NaVi. The cs-demo-ui panel is at the right edge of the screen.](images/how-to-use/demo-with-panel.jpg)
 
@@ -8,11 +8,12 @@ cs-demo-ui adds a panel to CS2 demo playback, and to CS:GO's ([CS:GO demos](#csg
 
 ## Install
 
-You need Windows, CS2 installed through Steam, Steam running and signed in, and a CS2 demo (`.dem`) from anywhere: match history, FACEIT, HLTV. Current CS2 doesn't play demos recorded before 28 July 2025.
+You need a Linux PC with glibc 2.31 or newer, the native CS2 installed through Steam, Steam running and signed in, and a CS2 demo (`.dem`) from anywhere: match history, FACEIT, HLTV. Current CS2 doesn't play demos recorded before 28 July 2025.
 
-1. Download [`cs-demo-ui-windows-x64.zip`](https://github.com/kauffinger/cs-demo-ui/releases/latest/download/cs-demo-ui-windows-x64.zip), the latest release. Older ones: [releases page](https://github.com/kauffinger/cs-demo-ui/releases).
-2. Unzip it anywhere, e.g. `C:\Tools\cs-demo-ui`, and keep its files together.
-3. The first time, Windows may say it "protected your PC", because the files aren't code-signed: click **More info**, then **Run anyway**. Smart App Control blocks them outright ([If something goes wrong](#if-something-goes-wrong)).
+1. Download [`cs-demo-ui-linux-x64.tar.gz`](https://github.com/v-lima95/cs-demo-ui-linux/releases/latest/download/cs-demo-ui-linux-x64.tar.gz), the latest release. Older ones: [releases page](https://github.com/v-lima95/cs-demo-ui-linux/releases).
+2. Extract it and run `./install.sh` in its folder. It installs for your user, no root needed: **cs-demo-ui** in the applications menu, opening `.dem` files, and the `cs-demo-ui` command in `~/.local/bin`.
+
+More, and building it yourself: [linux.md](linux.md).
 
 Nothing goes into CS2 by hand: cs-demo-ui adds the HUD when a demo starts and removes it when CS2 closes.
 
@@ -21,7 +22,7 @@ Nothing goes into CS2 by hand: cs-demo-ui adds the HUD when a demo starts and re
 ![The cs-demo-ui window: drop area, recent demos, and who the camera follows](images/how-to-use/window-ready.png)
 
 1. Start Steam.
-2. Open `cs-demo-ui.exe` and drop the `.dem` file on its window, or click **Open demo…** or a recent demo. Dragging the demo onto `cs-demo-ui.exe` works too.
+2. Open **cs-demo-ui** from the applications menu and drop the `.dem` file on its window, or click **Open demo…** or a recent demo. Opening a `.dem` file with cs-demo-ui from the file manager works too.
 3. The window reads the demo (about 10 s) and lists its map and players by the side they started on, with kills, deaths and assists. You're picked when you played in it. Click a player to follow them (bots can't be followed); **Play** with nobody picked leaves the camera to CS2.
 4. **Play**: CS2 starts the demo with the panel at the right edge. Closing the window while CS2 runs only minimizes it.
 5. Close CS2 when you're done: the window removes the HUD and shows the followed player's match ([When CS2 closes](#when-cs2-closes)).
@@ -150,13 +151,13 @@ Click a row to switch it; a check means on. Choices are saved, and the panel clo
 
 ### Settings file and console
 
-Settings live in `csdm_settings.json` in `game\csgo\cfg` in your CS2 folder, e.g.:
+Settings live in `csdm_settings.json` in `game/csgo/cfg` in your CS2 folder, e.g.:
 
 ```
-C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg\csdm_settings.json
+~/.local/share/Steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/csdm_settings.json
 ```
 
-With CS2 closed, **Panel settings** in the window's ⋯ menu opens it in Notepad. A switch reads `"hud_tagged": false,` in the file (`true`: on) and `hud_tagged 0` in the console (`1`: on). Console commands work while you watch if CS2's developer console is enabled.
+With CS2 closed, **Panel settings** in the window's ⋯ menu opens it in your text editor. A switch reads `"hud_tagged": false,` in the file (`true`: on) and `hud_tagged 0` in the console (`1`: on). Console commands work while you watch if CS2's developer console is enabled.
 
 Not in the menu:
 
@@ -199,7 +200,7 @@ The button strip reads **◁ DUEL 3/12 ▷**: the 3rd of the 12 kills and deaths
 ## Record a clip
 
 - **With the panel:** record CS2 in OBS with a Game Capture source.
-- **Without the panel:** use CS2's `startmovie`. When CS2 closes, cs-demo-ui moves those recordings to `Videos\cs-demo-ui`, and **Recordings** in the window opens the folder. Another folder: `recordings =` in [hud-launcher.ini](#console-version).
+- **Without the panel:** use CS2's `startmovie`. When CS2 closes, cs-demo-ui moves those recordings to `~/Videos/cs-demo-ui`, and **Recordings** in the window opens the folder. Another folder: `recordings =` in [cs-demo-ui.ini](#console-version).
 
 ## When CS2 closes
 
@@ -216,74 +217,60 @@ The window removes the HUD ("CS2 is back to normal") and scores the followed pla
 
 All of it counts only the match: warmup is left out.
 
-Judge a player over several demos: one demo's 40 or 50 first shots can swing by 14 points. Each demo adds a row to `%LOCALAPPDATA%\cs-demo-ui\progress.csv`. After the first-shot counts the row holds the match: `kills`, `deaths`, `headshots`, `opening_kills`, `shots`, `shots_hit_enemy` and the rest, and `weapons`, each gun as `name:first shots:accurate` separated by `;`, then `core_shots`, `core_shots_accurate`, `core_accurate_static`, `core_accurate_moving` and `core_accurate_perfect`. Rows from older versions leave those empty.
+Judge a player over several demos: one demo's 40 or 50 first shots can swing by 14 points. Each demo adds a row to `~/.local/share/cs-demo-ui/progress.csv`. After the first-shot counts the row holds the match: `kills`, `deaths`, `headshots`, `opening_kills`, `shots`, `shots_hit_enemy` and the rest, and `weapons`, each gun as `name:first shots:accurate` separated by `;`, then `core_shots`, `core_shots_accurate`, `core_accurate_static`, `core_accurate_moving` and `core_accurate_perfect`. Rows from older versions leave those empty.
 
 **Watch again** plays the same demo with the same player, **Watch other player** goes back to its players to pick another, **Watch other demo** goes back to the start, and **Recordings** opens the `startmovie` recordings.
 
 ## CS:GO demos
 
-CS:GO demos (HLTV, FACEIT) play in CS:GO with the same panel. Install **Counter-Strike: Global Offensive** (the legacy version) from your Steam library, then open the demo in `cs-demo-ui.exe` as above. If Steam doesn't know where CS:GO is: `csgo =` in [hud-launcher.ini](#console-version).
-
-- **Camera:** a pro or FACEIT demo's camera follows the recorded caster, and the panel follows whoever the camera is on. Left-click once in the game to take the camera; it then stays on that player, also after a seek. If the click gives a free view, click again, then press space for first person. Left and right click switch players.
-- **Moving the panel:** open the demo player (Shift+F2) or the console, then drag the panel. It goes back to the right edge at every start.
-- **Settings:** CS:GO uses your own config from Steam: your binds, and the console if it's on.
-- **Switches:** no menu yet. The panel's parts are console variables with the names in CS2's [menu](#the-menu), e.g. `hud_shot_info 1` shows the [shot row](#the-shot-row). They reset at every start.
-- **Differences from CS2:**
-  - A hit slows the player on the damage's own tick, so the impact mark sits there. No "+N ms" yet.
-  - FACEIT's 128-tick demos record every second tick, so timing comes in steps of 16 ms.
-  - About 1 shot in 10, from a gun picked up off the ground, has no recovery data: it can't show RECOVERING.
-- **Not yet:** replay buttons, the steps, the graph's seconds before a seek and the score.
+CS:GO demos don't play with the panel on Linux yet: cs-demo-ui says so and doesn't start a game.
 
 ## Console version
 
-`hud-launcher.exe`, next to `cs-demo-ui.exe`, plays a demo from a command prompt: `hud-launcher match.dem`. Where the window waits, it refuses ([If something goes wrong](#if-something-goes-wrong)). `hud-launcher --help` lists every option.
+`cs-demo-ui match.dem` plays a demo from a terminal. Where the window waits, it refuses ([If something goes wrong](#if-something-goes-wrong)). `cs-demo-ui --help` lists every option.
 
 | Option | Does |
 |---|---|
 | `--player <SteamID64>`, `--player off` | the camera follows that player, or nobody (default: you) |
-| `--game "<folder>"` | plays in the CS2 or CS:GO in that folder |
-| `--settings`, `--restore`, `--version` | the window's ⋯ menu: Panel settings, Remove the HUD from CS2, About |
+| `--game "<folder>"` | plays in the CS2 in that folder, the one that holds `game/cs2.sh` |
+| `--preview` | lists the demo's map and players, without starting CS2 |
+| `--settings`, `--restore` | where the panel's settings are; remove the HUD an earlier session left in CS2 |
 | `-- <launch options>` | passed on to CS2, e.g. `-- +cl_demo_predict 0` turns TrueView off |
 
-`hud-launcher.ini`, a text file you create next to `hud-launcher.exe`, sets defaults:
+`~/.config/cs-demo-ui/cs-demo-ui.ini`, a text file you create, sets defaults, one `name = value` a line:
 
 | Line | Does |
 |---|---|
-| `game = D:\Games\Counter-Strike Global Offensive` | CS2 from that folder, for both the window and the console |
-| `csgo = <folder holding csgo.exe>` | CS:GO from that folder |
-| `recordings = D:\clips` | where `startmovie` recordings go, instead of `Videos\cs-demo-ui` |
+| `game = /games/SteamLibrary/steamapps/common/Counter-Strike Global Offensive` | CS2 from that folder, for both the window and the console |
+| `recordings = ~/clips` | where `startmovie` recordings go, instead of `~/Videos/cs-demo-ui` |
 | `player = <SteamID64>` or `off` | who the camera follows, in the console version (the window keeps its own choice) |
 
 ## If something goes wrong
 
-The window waits on these and carries on by itself once they're sorted (**Cancel** stops it). The console version refuses instead:
+The window waits on these and carries on by itself once they're sorted (**Cancel** stops it). The console version refuses instead, unless given `--wait`:
 
 | Message | What to do |
 |---|---|
 | `Steam isn't running. Start Steam first.` | Start Steam. |
 | `CS2 is already open` | Close CS2: cs-demo-ui has to start it. |
-| `FACEIT is running` (or ESEA) | Close the FACEIT or ESEA client: their anti-cheat blocks the HUD. |
 
 These refuse in both:
 
 | Message | What to do |
 |---|---|
-| `the game can't play demos from a path with non-English characters` | Move or rename the demo, e.g. to `C:\demos\match.dem`. |
-| `don't run hud-launcher as administrator` or `Steam is running as administrator` | Start it normally, and Steam too. |
+| `don't run cs-demo-ui as root` | Start it as your own user. |
 | `CS Demo Manager's plugin is still in CS2` | Close CS2 from CS Demo Manager so it removes its plugin, then try again. |
-| `server.dll is missing` | Unzip the release again and keep all its files in one folder. |
-| `hud-launcher.exe is from another cs-demo-ui version` | Unzip the release again: `cs-demo-ui.exe` runs only the `hud-launcher.exe` of its own release. |
+| `Steam Linux Runtime 3.0 (sniper) isn't installed` | Start CS2 from Steam once: Steam installs it. |
 | `cs-demo-ui is already playing a demo` | One demo at a time: close the game it started first. |
 
-- **CS2 is elsewhere, or you want another copy:** `game =` in [hud-launcher.ini](#console-version).
-- **Windows Smart App Control blocked the HUD:** cs-demo-ui isn't code-signed yet ([the plan](code-signing.md#code-signing-plan)). Until it is, it doesn't run on a PC with Smart App Control on. When Windows blocks the HUD, cs-demo-ui closes CS2 and says so.
+- **CS2 is elsewhere, or you want another copy:** `game =` in [cs-demo-ui.ini](#console-version).
 - **CS2 crashes right after loading a demo:** some recordings, FACEIT's among them, have a fault CS2 crashes on, with or without the HUD. cs-demo-ui plays a fixed copy and says so. The copy needs as much free disk space as the demo and is deleted when CS2 closes.
 - **CS2 crashed, or cs-demo-ui was ended early:** it removes the HUD at its next start, or now with **Remove the HUD from CS2** in the window's ⋯ menu.
 - **The HUD couldn't be removed:** the window says why and offers **Try removing again**. **Copy log** puts the launcher's lines on the clipboard for a bug report.
-- **No panel:** the panel shows only while the camera is on a player. Otherwise check that `csdm_buttons_overlay` isn't `false` in `csdm_settings.json` ([settings](#settings-file-and-console)). After a CS2 update cs-demo-ui may need one too: the window says when CS2 is newer than this cs-demo-ui knows.
+- **No panel:** the panel shows only while the camera is on a player. Otherwise check that `csdm_buttons_overlay` isn't `false` in `csdm_settings.json` ([settings](#settings-file-and-console)), then the logs: [If no panel shows](linux.md#if-no-panel-shows). After a CS2 update cs-demo-ui may need one too: the window says when CS2 is newer than this cs-demo-ui knows.
 
 ## Safety
 
-- cs-demo-ui never asks you to disable antivirus, add exclusions, run as administrator, open password-protected archives, or sign in to Steam. None of its files makes network connections.
-- The launcher only runs the `server.dll` and `hud-history.exe` it was built with, and `cs-demo-ui.exe` only the `hud-launcher.exe` it was built with; **About** in the window's ⋯ menu prints their SHA-256. `SHA256SUMS.txt` on the release page lists every download's checksum. More: [checking a download](code-signing.md#checking-a-download).
-- What the launcher changes in CS2 and leaves on your PC, and how it undoes it: [launcher/README.md](../launcher/README.md).
+- cs-demo-ui never asks you to use `sudo`, run anything as root, or sign in to Steam. None of its files makes network connections.
+- `SHA256SUMS.txt` on the release page lists every download's checksum, and each file has a GitHub build attestation ([linux.md](linux.md#install)). **About** in the window's ⋯ menu prints the version.
+- What the launcher changes in CS2 and leaves on your PC, and how it undoes it: [linux.md](linux.md#what-it-leaves).

@@ -36,43 +36,6 @@ void SetVoiceIndicatorState(const VoiceIndicatorPlayer* players, int playerCount
     PushState();
 }
 
-#ifdef _WIN32
-
-#include "overlay.h"
-#include "ui/voice_indicator_panel.h"
-
-// The render thread reads the state directly at every frame, there is nothing to push.
-static void PushState() {}
-
-void VoiceIndicatorDrawFrame() {
-    if (!isVoiceIndicatorVisible) {
-        return;
-    }
-
-    VoiceIndicatorState state = {};
-    {
-        std::lock_guard<std::mutex> lock(talkingPlayersMutex);
-        state.playerCount = talkingPlayerCount;
-        memcpy(state.players, talkingPlayers, sizeof(VoiceIndicatorPlayer) * state.playerCount);
-    }
-    DrawVoiceIndicatorPanel(state, GetOverlayBackgroundOpacity(), GetOverlayScale());
-}
-
-void SetVoiceIndicatorVisible(bool visible) {
-    isVoiceIndicatorVisible = visible;
-    if (!visible) {
-        SetVoiceIndicatorState(NULL, 0);
-    }
-}
-
-void SetVoiceIndicatorPosition(float fractionX, float fractionY) { MoveVoiceIndicatorPanelTo(fractionX, fractionY); }
-
-void GetVoiceIndicatorPosition(float* fractionX, float* fractionY) {
-    GetVoiceIndicatorPanelPlacement(fractionX, fractionY);
-}
-
-#else
-
 #include <dlfcn.h>
 
 #include "maths.h"
@@ -158,4 +121,3 @@ void SetVoiceIndicatorVisible(bool visible) {
     }
 }
 
-#endif

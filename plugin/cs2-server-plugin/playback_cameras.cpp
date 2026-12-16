@@ -181,12 +181,6 @@ int FindPlaybackCamera(const std::string& target) {
     return -1;
 }
 
-#ifdef _WIN32
-
-static void PushCameras() {}
-
-#else
-
 #include <dlfcn.h>
 
 typedef void (*OverlaySetPlaybackCamerasFn)(int cameraCount, const PlaybackCamera* cameras, int currentIndex);
@@ -215,4 +209,3 @@ bool PlaybackCamerasConnectLayer(void* layerLib) {
 
 void PlaybackCamerasDisconnectLayer() { layerSetPlaybackCameras = NULL; }
 
-#endif

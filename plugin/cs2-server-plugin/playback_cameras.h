@@ -26,8 +26,6 @@ bool IsOnPlaybackCamera();
 // -1 when no camera matches.
 int FindPlaybackCamera(const std::string& target);
 
-#ifndef _WIN32
 // Looks up the cameras export in the Vulkan layer and pushes the cameras into it. Returns false when it is missing.
 bool PlaybackCamerasConnectLayer(void* layerLib);
 void PlaybackCamerasDisconnectLayer();
-#endif

@@ -2,7 +2,7 @@
 
 #include <string>
 
-// The window's fonts on Linux: launcher/window/window_ui.cpp's Windows resources and Windows fonts.
+// The window's fonts: the HUD's own, built into the program, and the system's from fontconfig.
 
 // The HUD's fonts, built into the program, by their hud_fonts_resources.h id.
 bool FindEmbeddedFont(int id, void** data, int* size);

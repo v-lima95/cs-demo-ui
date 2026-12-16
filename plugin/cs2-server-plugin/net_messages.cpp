@@ -16,11 +16,7 @@
 #include "voice_activity.h"
 #include "vtable.h"
 
-#ifdef _WIN32
-#define NETWORK_SYSTEM_LIB_NAME "networksystem.dll"
-#else
 #define NETWORK_SYSTEM_LIB_NAME "libnetworksystem.so"
-#endif
 // Slots of INetworkMessages (NetworkMessagesVersion001) the plugin hooks.
 // Its virtual destructor is declared last, so these indexes are the same on Windows and Linux.
 //

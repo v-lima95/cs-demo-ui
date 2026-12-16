@@ -6,9 +6,9 @@ inline constexpr char kHudEnvDevExec[] = "HUD_DEV_EXEC";
 
 inline constexpr char kHudDataFolder[] = "cs-demo-ui";
 
-// Next to cs2.exe; the plugin starts it anew each time CS2 starts.
+// In game/bin/linuxsteamrt64; the plugin starts it anew each time CS2 starts.
 inline constexpr char kHudLogFile[] = "csdm.log";
-// In game\csgo\cfg; written whenever a setting changes.
+// In game/csgo/cfg; written whenever a setting changes.
 inline constexpr char kHudSettingsFile[] = "csdm_settings.json";
 
 inline constexpr char kHudLogFirstFrame[] = "First hooked frame";

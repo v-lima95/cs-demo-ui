@@ -10,10 +10,10 @@
 #include <fstream>
 #include <string>
 
+#include "files.h"
 #include "game.h"
 #include "gameinfo_session.h"
 #include "hud_memory_probe.h"
-#include "win_files.h"
 
 namespace fs = std::filesystem;
 

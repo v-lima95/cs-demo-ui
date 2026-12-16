@@ -5,7 +5,7 @@
 #include <cwchar>
 
 #include "demo_kind.h"
-#include "win_files.h"
+#include "files.h"
 
 std::vector<std::wstring> ParseRecent(const std::string& text) {
     std::vector<std::wstring> demos;

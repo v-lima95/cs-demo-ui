@@ -4,9 +4,9 @@ See whether your shots were accurate. cs-demo-ui adds a panel to CS2 demos that 
 
 ![CS2 playing a demo, with the cs-demo-ui panel at the right edge of the screen](docs/images/how-to-use/demo-with-panel.jpg)
 
-This is a fork of [kauffinger/cs-demo-ui](https://github.com/kauffinger/cs-demo-ui) for the native Linux CS2, with the same panel and window. It publishes only the Linux release. **On Windows, use the original:** [kauffinger/cs-demo-ui releases](https://github.com/kauffinger/cs-demo-ui/releases/latest). What differs from it: CS2 demos only (the original also plays old CS:GO demos), and the panel is drawn through Vulkan instead of Direct3D.
+For the native Linux CS2. It started as a fork of [kauffinger/cs-demo-ui](https://github.com/kauffinger/cs-demo-ui) and goes its own way: Linux only, with the panel drawn through Vulkan, CS2 demos only, and its own additions such as picking the player from the demo's list and the full match stats after a demo. **On Windows, use the original:** [kauffinger/cs-demo-ui releases](https://github.com/kauffinger/cs-demo-ui/releases/latest).
 
-Free and open source. **[Download for Linux](https://github.com/v-lima95/cs-demo-ui-linux/releases/latest)** · **[Linux guide](docs/linux.md)** · **[Full guide with screenshots](docs/how-to-use.md)** (written for Windows; the panel and window are the same)
+Free and open source. **[Download for Linux](https://github.com/v-lima95/cs-demo-ui-linux/releases/latest)** · **[Linux guide](docs/linux.md)** · **[Full guide with screenshots](docs/how-to-use.md)**
 
 ## What you need
 
@@ -168,7 +168,7 @@ The panel's numbers are checked tick by tick against a separate demo parser, on 
 
 ## For developers
 
-Building and checking it on Linux: [docs/linux.md](docs/linux.md#build-it-yourself). Releases, and the project's tools: [docs/development.md](docs/development.md) (its build steps are for Windows).
+Building and checking it: [docs/linux.md](docs/linux.md#build-it-yourself). `tools/check.sh` runs every check CI runs. Releases, and the project's tools: [docs/development.md](docs/development.md).
 
 ## Credits and licence
 

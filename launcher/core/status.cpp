@@ -157,12 +157,3 @@ std::string Cs2VersionLine(const std::string& version, const std::string& checke
     return "CS2 " + version + " is newer than this cs-demo-ui knows (" + checked +
            "). If a number on the panel looks wrong, look for a newer cs-demo-ui.";
 }
-
-std::string PluginBlockedLine(const std::string& file, const std::string& policy, const std::string& game) {
-    if (policy == "VerifiedAndReputableDesktop") {
-        return "Error: Windows' Smart App Control blocked the HUD (" + file +
-               ") because cs-demo-ui isn't signed yet, so " + game +
-               " was closed. cs-demo-ui can't run while Smart App Control is on.";
-    }
-    return "Error: Windows blocked the HUD (" + file + ", policy \"" + policy + "\"), so " + game + " was closed.";
-}

@@ -1,20 +1,11 @@
 name: build
 
-# Website and documentation edits don't affect the Windows binaries or tests.
+# tools/check.sh on every push to main and every pull request: formatting, Go, the build, the unit tests under
+# ASan and UBSan, the launcher end to end on a made-up Steam, and the Python tests.
 on:
   push:
     branches: [main]
-    paths-ignore: &skip
-      - "site/**"
-      - "docs/**"
-      - "README.md"
-      - "CLAUDE.md"
-      - "UPSTREAM.md"
-      - ".github/workflows/site.yml"
-      - ".github/workflows/report.yml"
-      - ".github/workflows/workflows.yml"
   pull_request:
-    paths-ignore: *skip
   workflow_dispatch:
 
 permissions:
@@ -25,151 +16,79 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows:
-    name: Windows (hud)
-    timeout-minutes: 35
-    runs-on: windows-latest
+  linux:
+    name: Linux
+    timeout-minutes: 30
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # Runner images can't be pinned.
-      - name: Runner image
-        run: Write-Output "$env:ImageOS $env:ImageVersion"
-
-      - name: Cache inputs
-        id: inputs
+      - name: Pins
+        id: pins
         run: |
-          Import-Module .\tools\common.psm1
-          "sdk=$(git rev-parse HEAD:csgo-plugin/deps/hl2sdk)" >> $env:GITHUB_OUTPUT
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "doctest=$(git rev-parse HEAD:tests/deps/doctest)" >> $env:GITHUB_OUTPUT
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "go=$(Get-Pin go_toolchain)" >> $env:GITHUB_OUTPUT
-          "GOMODCACHE=$env:RUNNER_TEMP\gomod" >> $env:GITHUB_ENV
-          "GOCACHE=$env:RUNNER_TEMP\gobuild" >> $env:GITHUB_ENV
+          pin() { sed -n "s/^$1 *= *//p" tools/pins.txt; }
+          {
+            echo "go=$(pin go_toolchain)"
+            echo "sdl3=$(pin sdl3)"
+            echo "sdl3_sha256=$(pin sdl3_sha256)"
+          } >> "$GITHUB_OUTPUT"
 
-      # Only the SDK and test inputs. Never restore Git metadata.
-      - name: CS:GO SDK and doctest
-        id: sdk
+      - name: Packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends libvulkan-dev
+          # The runner's address space layout is too random for ASan's shadow memory.
+          sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Go toolchain, modules and build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            csgo-plugin/deps/hl2sdk/public
-            csgo-plugin/deps/hl2sdk/common
-            csgo-plugin/deps/hl2sdk/interfaces
-            csgo-plugin/deps/hl2sdk/lib/public/mathlib.lib
-            csgo-plugin/deps/hl2sdk/lib/public/tier0.lib
-            csgo-plugin/deps/hl2sdk/lib/public/tier1.lib
-            tests/deps/doctest/doctest
-          key: hl2sdk-${{ runner.os }}-${{ steps.inputs.outputs.sdk }}-${{ steps.inputs.outputs.doctest }}
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: build-go-${{ runner.os }}-${{ steps.pins.outputs.go }}-${{ hashFiles('tools/**/go.sum') }}
+          restore-keys: build-go-${{ runner.os }}-${{ steps.pins.outputs.go }}-
 
-      - name: Fetch SDK and test headers
-        if: steps.sdk.outputs.cache-hit != 'true'
-        run: git submodule update --init --depth 1 --jobs 2 -- csgo-plugin tests
-
-      - uses: ./.github/actions/plugin-deps
-
-      - name: Go toolchain and modules
+      # Ubuntu 24.04 has no SDL3 package: the pinned release, built once, for the window's offscreen run. Without X11
+      # or Wayland: the run needs only the offscreen driver.
+      - name: SDL3 cache
+        id: sdl3
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}\gomod
-          key: gomod-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.go }}-${{ hashFiles('tools/*/go.mod', 'tools/*/go.sum') }}
-          restore-keys: gomod-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.go }}-
+          path: out/sdl3
+          key: sdl3-${{ runner.os }}-${{ steps.pins.outputs.sdl3 }}-${{ steps.pins.outputs.sdl3_sha256 }}
 
-      - name: Go build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}\gobuild
-          key: gobuild-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.go }}-${{ hashFiles('tools/*/*.go', 'tools/*/go.mod', 'tools/*/go.sum', 'tools/history/build.ps1') }}
-          restore-keys: gobuild-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.go }}-
-
-      - name: clang-format
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: out/clang-format
-          key: clang-format-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/requirements-format.txt') }}
-
-      - uses: ./.github/actions/msvc-cache
-
-      - name: Windows target keys
-        id: keys
-        run: python -I tools/ci_targets.py
-
-      - name: HUD plugin
-        id: hud
-        if: env.SCCACHE_GHA_ENABLED == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: ${{ steps.keys.outputs.hud }}
-          path: |
-            out/plugin-hud-Release/server.dll
-            out/plugin-hud-Release/server.pdb
-
-      - name: CS:GO plugin
-        id: csgo
-        if: env.SCCACHE_GHA_ENABLED == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: ${{ steps.keys.outputs.csgo }}
-          path: |
-            out/csgo-plugin-Release/hud-csgo.dll
-
-      - name: Unit tests and ASan runtime
-        id: tests
-        if: env.SCCACHE_GHA_ENABLED == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: ${{ steps.keys.outputs.tests }}
-          path: |
-            out/tests-Release/hud_tests.exe
-            out/tests-Release/clang_rt.asan*_dynamic-x86_64.dll
-
-      - name: Panel preview
-        id: preview
-        if: env.SCCACHE_GHA_ENABLED == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: ${{ steps.keys.outputs.preview }}
-          path: |
-            out/hud_preview-Release/hud_preview.exe
-
-      - name: Build and check
+      - name: SDL3
+        if: steps.sdl3.outputs.cache-hit != 'true'
         env:
-          CACHED_HUD: ${{ steps.hud.outputs.cache-hit }}
-          CACHED_CSGO: ${{ steps.csgo.outputs.cache-hit }}
-          CACHED_TESTS: ${{ steps.tests.outputs.cache-hit }}
-          CACHED_PREVIEW: ${{ steps.preview.outputs.cache-hit }}
+          SDL3: ${{ steps.pins.outputs.sdl3 }}
+          SDL3_SHA256: ${{ steps.pins.outputs.sdl3_sha256 }}
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1 -Ci -Parallel
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          mkdir -p out/obj/sdl3
+          curl -fsSL --retry 3 -o out/obj/SDL3.tar.gz \
+            "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3/SDL3-$SDL3.tar.gz"
+          echo "$SDL3_SHA256  out/obj/SDL3.tar.gz" | sha256sum -c --quiet -
+          tar -xzf out/obj/SDL3.tar.gz -C out/obj/sdl3 --strip-components=1
+          cmake -S out/obj/sdl3 -B out/obj/sdl3/build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$PWD/out/sdl3" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF \
+            -DSDL_EXAMPLES=OFF -DSDL_AUDIO=OFF -DSDL_CAMERA=OFF -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF \
+            -DSDL_HIDAPI=OFF -DSDL_SENSOR=OFF -DSDL_POWER=OFF -DSDL_UNIX_CONSOLE_BUILD=ON > /dev/null
+          cmake --build out/obj/sdl3/build -j"$(nproc)" > /dev/null
+          cmake --install out/obj/sdl3/build > /dev/null
 
-      - name: Check compiler cache
-        run: ./.github/actions/msvc-cache/check.ps1
+      - name: Checks
+        run: |
+          export PKG_CONFIG_PATH=$PWD/out/sdl3/lib/pkgconfig LD_LIBRARY_PATH=$PWD/out/sdl3/lib
+          tools/check.sh
 
-      - name: Upload plugin and symbols
+      - name: Keep the window's last frame
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: server-hud
-          path: |
-            out/plugin-hud-Release/server.dll
-            out/plugin-hud-Release/server.pdb
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload launcher
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: hud-launcher
-          path: |
-            out/launcher-Release/hud-launcher.exe
-            out/launcher-Release/hud-launcher.pdb
-            out/launcher-Release/cs-demo-ui.exe
-            out/launcher-Release/cs-demo-ui.pdb
-            out/launcher-Release/server.dll
-            out/launcher-Release/hud-csgo.dll
-            out/launcher-Release/hud-history.exe
-          if-no-files-found: error
-          retention-days: 14
+          name: window-frame
+          path: out/linux-check-window.bmp
+          if-no-files-found: ignore
+          retention-days: 7
