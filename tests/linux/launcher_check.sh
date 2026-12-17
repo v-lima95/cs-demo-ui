@@ -28,7 +28,7 @@ mkdir -p "$bin" "$csgo" "$app" "$demos" "$steamapps/common/SteamLinuxRuntime_sni
     "$HOME/.local/share/Steam/config" "$box/bin"
 printf '"GameInfo"\n{\n\tSearchPaths\n\t{\n\t\tGame\tcsgo\n\t}\n}\n' > "$csgo/gameinfo.gi"
 cp "$csgo/gameinfo.gi" "$box/gameinfo.before"
-printf 'PatchVersion=1.42.0.1\n' > "$csgo/steam.inf"
+printf 'PatchVersion=1.42.0.2\n' > "$csgo/steam.inf"
 printf '"users"\n{\n"76561197960265772" { "MostRecent" "1" }\n}\n' > "$HOME/.local/share/Steam/config/loginusers.vdf"
 printf 'PBDEMS2\0rest' > "$demos/partida é.dem"
 cp "$built/cs-demo-ui" "$built/libserver.so" "$built/libcs_demo_ui_vulkan_layer.so" linux/cs_demo_ui_layer.json.in "$app/"

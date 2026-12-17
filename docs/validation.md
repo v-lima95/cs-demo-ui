@@ -12,6 +12,7 @@ per-shot values. What each number means and what checks it: [measurement-spec.md
   demos; each finding gives its run.
 - **CS2 1.41.9.7** (11 Nov 2026): plays with CSDM's fix; two demos rechecked ([58](#58-cs2-14197-crashed-with-the-plugin)).
 - **CS2 1.42.0.1** (7 Dec 2026): needs no change; the same two demos rechecked ([68](#68-cs2-14201-needs-no-change)).
+- **CS2 1.42.0.2** (17 Dec 2026): needs no change; two other demos checked on Linux ([76](#76-cs2-14202-needs-no-change)).
 - **Tests:** T3, T5, T6, T8 pass. T10 isn't covered ([9](#9-no-corpus-demo-tests-t10)).
 - **Open:** [38](#38-in-slow-motion-the-word-reads-in-air-a-fraction-of-a-tick-early) IN AIR a frame early in slow motion; [44](#44-how-long-a-punch-costs-the-shot) first-shot count after the camera leaves a dead
   player (also in v1.5.0); [52](#52-on-cs2-14196-the-hud-misread-the-aim-punch-of-live-judged-shots) state shown 4 ticks off on a FACEIT segment; [55](#55-the-panel-on-the-players-own-clock) hits and deaths early on
@@ -246,6 +247,7 @@ Test runs that aren't a finding's proof.
 | [72](#72-demo-report-scores-missing-speeds-and-the-duel-gun) | Demo report: scores, missing speeds and the duel gun | Fixed | `hud_shot_index.cpp`, `summary.cpp` |
 | [73](#73-after-a-switch-the-stop-is-timed-by-the-gun) | After a switch, the stop is timed by the gun | Fixed | `hud_shots.cpp` |
 | [74](#74-after-a-death-the-graph-lost-its-limit-line-and-a-step-back-lost-the-graph) | After a death the graph lost its limit line, and a step back lost the graph | Fixed | `hud_panel_model.cpp`, `hud_history_store.cpp` |
+| [76](#76-cs2-14202-needs-no-change) | CS2 1.42.0.2 needs no change | Checked | |
 
 ### 1. Keys ran 4 ticks ahead of the speed
 
@@ -1326,3 +1328,25 @@ own.
   `progress.csv`. The window's preview and Play were checked without CS2 (`tests/linux/launcher_check.sh`, offscreen
   pictures).
 
+### 76. CS2 1.42.0.2 needs no change
+
+Checked, 17 Dec 2026.
+
+- **Question:** CS2 1.42.0.2 (17 Dec 2026) is newer than the last version checked, and the launcher says so. Does the
+  panel still read it right?
+- **Demos:** Nuke and MM_2 (68) aren't on the Linux PC. In their place, NaVi vs FURIA Cache (PGL Major Singapore
+  2026, map 4) and a matchmaking Ancient demo (`match730_003850012139435589731_0500526572_202`).
+  Neither was recorded on 1.42.0.2.
+- **Proof** (main `09dd609`, `libserver.so` `764027d5`, 1x through the launcher with the history file and TrueView,
+  `HUD_CSV=1`, the seek by `HUD_DEV_EXEC`): the plugin logs "HUD fields: all read", and the history file loads on both.
+  - Cache from 23690 (round 4), following KSCERATO: every `compare_reference.py` check passes, 11,046 ticks, 92 of 92
+    shots, tally 349 of 349. `check_player_clock.py`: speed, keys, ground and TAGGED on all 9,245 rows the panel
+    followed; the position on the panel's tick on 99.9% of 5,789 moving rows.
+  - Ancient from 86479 (round 19): `check_player_clock.py` passes speed, keys, ground and TAGGED on all 3,760 rows the
+    panel followed, 5 of 5 bursts on a shot. `compare_reference.py` passes every check but speed, 98.71% of 4,585:
+    the 59 misses are rows on the player's clock, which it can't check with TrueView on (55). 41 of 41 shots, tally
+    134 of 134.
+- **Open:** on the Ancient demo the panel is a tick ahead of the position on its frame on 56% of 2,929 moving rows. All
+  of them are rows where the player's tick is one past the tick shown; where it is three past (the rest), they agree.
+  68's MM_2 runs had none off (70). Whether the update or this demo causes it isn't known: MM_2 can't be rerun here.
+- **Change:** the launcher's checked version is 1.42.0.2.

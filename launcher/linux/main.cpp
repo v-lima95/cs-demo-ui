@@ -47,7 +47,7 @@ pthread_t g_mainThread;
 
 constexpr size_t kHistoryFilesKept = 5;
 constexpr int kNoRepairCode = 3;
-constexpr const char* kCheckedCs2Version = "1.42.0.1";
+constexpr const char* kCheckedCs2Version = "1.42.0.2";
 
 void SayAs(const char* kind, const std::string& text) {
     if (g_isEvents) {
