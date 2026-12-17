@@ -10,7 +10,7 @@ cs-demo-ui adds a panel to CS2 demo playback in the native Linux CS2. For the pl
 
 You need a Linux PC with glibc 2.31 or newer, the native CS2 installed through Steam, Steam running and signed in, and a CS2 demo (`.dem`) from anywhere: match history, FACEIT, HLTV. Current CS2 doesn't play demos recorded before 28 July 2025.
 
-1. Download [`cs-demo-ui-linux-x64.tar.gz`](https://github.com/v-lima95/cs-demo-ui-linux/releases/latest/download/cs-demo-ui-linux-x64.tar.gz), the latest release. Older ones: [releases page](https://github.com/v-lima95/cs-demo-ui-linux/releases).
+1. Download `cs-demo-ui-<version>-linux-x64.tar.gz` from the [latest release](https://github.com/v-lima95/cs-demo-ui-linux/releases/latest). Older ones: [releases page](https://github.com/v-lima95/cs-demo-ui-linux/releases).
 2. Extract it and run `./install.sh` in its folder. It installs for your user, no root needed: **cs-demo-ui** in the applications menu, opening `.dem` files, and the `cs-demo-ui` command in `~/.local/bin`.
 
 More, and building it yourself: [linux.md](linux.md).

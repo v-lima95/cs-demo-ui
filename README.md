@@ -38,13 +38,14 @@ sudo zypper install curl     # openSUSE
 Then, in a terminal:
 
 ```bash
-curl -LO https://github.com/v-lima95/cs-demo-ui-linux/releases/latest/download/cs-demo-ui-linux-x64.tar.gz
-tar -xzf cs-demo-ui-linux-x64.tar.gz
-cd cs-demo-ui-*-linux-x64
+url=$(curl -fsSL https://api.github.com/repos/v-lima95/cs-demo-ui-linux/releases/latest | grep -o 'https://[^"]*-linux-x64\.tar\.gz' | head -n 1)
+curl -LO "$url"
+tar -xzf "${url##*/}"
+cd "$(basename "$url" .tar.gz)"
 ./install.sh
 ```
 
-1. `curl -LO` downloads the latest release into the current folder. `-L` follows GitHub's redirect to the file, `-O` keeps its name.
+1. The first line asks GitHub for the latest release's download link, `cs-demo-ui-<version>-linux-x64.tar.gz`. `curl -LO` downloads it into the current folder.
 2. `tar -xzf` extracts it into a folder named `cs-demo-ui-<version>-linux-x64`.
 3. `cd` goes into that folder.
 4. `./install.sh` copies the program to `~/.local/share/cs-demo-ui/app`, adds **cs-demo-ui** to the applications menu, makes it open `.dem` files, and adds the `cs-demo-ui` command to `~/.local/bin`. It installs for your user only, so no `sudo`.
