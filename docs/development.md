@@ -70,4 +70,4 @@ git tag linux-v1.17.1-1
 git push origin linux-v1.17.1-1
 ```
 
-Or a draft from `main`, tagged on publishing: `gh workflow run release-linux.yml -f version=1.17.1-1`. It builds `cs-demo-ui-linux-x64.tar.gz` with [`linux/package.sh`](../linux/package.sh) in CS2's Steam Runtime (sniper) SDK, runs `tests/linux/launcher_check.sh` on it, attests it, writes `SHA256SUMS.txt` and the notes, and saves a **draft**. Review, then publish on GitHub. Its `README.txt` is [release-readme-linux.txt](release-readme-linux.txt). More: [linux.md](linux.md#build-it-yourself).
+Or a draft from `main`, tagged on publishing: `gh workflow run release-linux.yml -f version=1.17.1-1`. It builds `cs-demo-ui-<version>-linux-x64.tar.gz` with [`linux/package.sh`](../linux/package.sh) in CS2's Steam Runtime (sniper) SDK, runs `tests/linux/launcher_check.sh` on it, attests it, writes `SHA256SUMS.txt` and the notes, and saves a **draft**. Review, then publish on GitHub. Its `README.txt` is [release-readme-linux.txt](release-readme-linux.txt). More: [linux.md](linux.md#build-it-yourself).

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Linux release, dist/cs-demo-ui-linux-x64.tar.gz, in CS2's own Steam Runtime (sniper) SDK: the plugin
+# Builds the Linux release, dist/cs-demo-ui-<version>-linux-x64.tar.gz, in CS2's own Steam Runtime (sniper) SDK: the plugin
 # and layer load in that runtime, and the programs run on any distribution with glibc 2.31 or newer and need no
 # SDL3 installed. Needs Docker, Go and curl. release.yml runs it; it works the same on a PC.
 #
@@ -67,6 +67,6 @@ done
 # The same files give the same archive: fixed order, times and owners.
 epoch=$(git log -1 --format=%ct HEAD)
 (cd "$out" && tar --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner --mode=u+w,go-w \
-    --transform="s|^|$name/|" -cf - -- *) | gzip -9n > "$dist/cs-demo-ui-linux-x64.tar.gz"
+    --transform="s|^|$name/|" -cf - -- *) | gzip -9n > "$dist/$name.tar.gz"
 (cd "$out" && sha256sum cs-demo-ui cs-demo-ui-window libserver.so libcs_demo_ui_vulkan_layer.so hud-history)
-(cd "$dist" && sha256sum cs-demo-ui-linux-x64.tar.gz)
+(cd "$dist" && sha256sum "$name.tar.gz")
