@@ -26,7 +26,8 @@ what the HUD measures ships with proof, a numbered finding in `docs/validation.m
 
 - Every launch of the game needs the user's OK for that run.
 - Real-launcher runs: point XDG_DATA_HOME at a scratch folder (the user's own `~/.local/share/cs-demo-ui` stays
-  untouched), feed stdin from a FIFO and write `stop` to it to end the run, pass `-- -sw -width 1600 -height 900`.
+  untouched), feed stdin from a FIFO and write `stop` to it to end the run (the launcher reads stdin only with
+  `--events`), pass `-- -sw -width 1600 -height 900`.
 - The plugin's log: `game/bin/linuxsteamrt64/csdm.log` in CS2's folder.
 
 ## CS2 behaviour that cost time
