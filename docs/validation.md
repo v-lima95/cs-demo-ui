@@ -1369,4 +1369,9 @@ Fixed, 18 Dec 2026.
   `weapon_fire` events for all 10 players, 1,058 shots.
 - **Proof, other demos:** the history files of all 39 other local demos with players (pro and matchmaking) are the same
   byte for byte with the old and the new reader.
-- **Open:** not run in game. `tools/shotreport` still finds no match in such a demo.
+- **The shot report** (`tools/shotreport`) found no match in such a demo either. It now reads the demo again with the
+  same rule, and enemies of the same team count as targets. On the deathmatch demo its one human player has 177 shots (0
+  before). First shots and accurate ones by gun (54, 41 accurate) and the AK's shots (45, 40 accurate) equal the
+  window's. The shot, duel and player tables of the other 39 local demos are the same as before.
+- **Open:** not run in game. The other 9 players are bots, which the shot report leaves out, so its targets, hits and
+  duels in a free-for-all are checked only by unit tests.

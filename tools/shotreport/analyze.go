@@ -270,11 +270,12 @@ type death struct {
 type shot struct {
 	tick             int
 	round            int
-	roundTicks       int
+	roundTicks       int // -1: not known
 	afterRoundEnd    bool
 	player           int
 	slot             int
 	team             int
+	isFreeForAll     bool
 	weapon           *weaponSpeed
 	weaponMode       int
 	modeIndex        int
@@ -510,7 +511,7 @@ func findCandidates(sh *shot, tracks []*track) {
 			continue
 		}
 		i := t.at(sh.tick)
-		if i < 0 || sh.tick-t.samples[i].tick > 1 || t.samples[i].team == sh.team {
+		if i < 0 || sh.tick-t.samples[i].tick > 1 || (t.samples[i].team == sh.team && !sh.isFreeForAll) {
 			continue
 		}
 		s := t.samples[i]
