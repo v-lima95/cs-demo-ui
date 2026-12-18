@@ -104,7 +104,7 @@ Player count × tick count, player by player, tick by tick from the first tick, 
 | 3 | the demo had sent this player's keys by this tick |
 | 4 | the velocity modifier was read on this tick and the one before, alive on both |
 | 5 | hit: the modifier dropped by more than 0.001 since the tick before |
-| 6 | in the match: a round's freeze time has ended outside warmup, and it isn't warmup now (as `tools/shotreport` counts) |
+| 6 | in the match: a round's freeze time has ended outside warmup, and it isn't warmup now (as `tools/shotreport` counts). In a demo where no freeze time ends (deathmatch): the match has started (`m_bHasMatchStarted`), outside warmup and freeze time (finding 77) |
 | 7 | the velocity modifier was read on this tick, alive: bytes 24–27 hold it |
 
 ### Shot table (version 5)
@@ -143,8 +143,8 @@ After the shot table (or the records, without one): every `player_death`, for th
 | 8 | u32 | victim |
 | 12 | u32 | assister; 0xFFFFFFFF none |
 | 16 | u16 | the killing weapon's `m_iItemDefinitionIndex`, 0 unknown (a grenade's entity is often gone) |
-| 18 | u16 | flags: bit 0 headshot, 1 wallbang, 2 through smoke, 3 no scope, 4 attacker blind, 5 team kill, 6 in the match (as the records' bit 6), 7 flash assist, 8 after the bomb was planted in the round |
-| 20 | u16 | round: 1 for the first, as CS2 counts (rounds played + 1); 0 unknown |
+| 18 | u16 | flags: bit 0 headshot, 1 wallbang, 2 through smoke, 3 no scope, 4 attacker blind, 5 team kill (never with `mp_teammates_are_enemies`), 6 in the match (as the records' bit 6), 7 flash assist, 8 after the bomb was planted in the round |
+| 20 | u16 | round: 1 for the first, as CS2 counts (rounds played + 1); 0 unknown, or a mode without rounds (deathmatch, Arms Race, respawn on) |
 | 22 | u16 | 0 |
 | 24 | f32 | round seconds, since the freeze time ended; NaN in freeze time, before the first round, and without the demo's tick rate |
 | 28 | f32 | round time (`m_iRoundTime`): CS2's clock shows round time − round seconds |

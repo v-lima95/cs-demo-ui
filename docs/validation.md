@@ -247,7 +247,9 @@ Test runs that aren't a finding's proof.
 | [72](#72-demo-report-scores-missing-speeds-and-the-duel-gun) | Demo report: scores, missing speeds and the duel gun | Fixed | `hud_shot_index.cpp`, `summary.cpp` |
 | [73](#73-after-a-switch-the-stop-is-timed-by-the-gun) | After a switch, the stop is timed by the gun | Fixed | `hud_shots.cpp` |
 | [74](#74-after-a-death-the-graph-lost-its-limit-line-and-a-step-back-lost-the-graph) | After a death the graph lost its limit line, and a step back lost the graph | Fixed | `hud_panel_model.cpp`, `hud_history_store.cpp` |
+| [75](#75-the-windows-match-stats-and-preview-match-the-shot-report) | The window's match stats and preview match the shot report | Added | `match_stats.cpp` |
 | [76](#76-cs2-14202-needs-no-change) | CS2 1.42.0.2 needs no change | Checked | |
+| [77](#77-a-deathmatch-demo-had-no-players) | A deathmatch demo had no players | Fixed | `tools/history` |
 
 ### 1. Keys ran 4 ticks ahead of the speed
 
@@ -1350,3 +1352,21 @@ Checked, 17 Dec 2026.
   of them are rows where the player's tick is one past the tick shown; where it is three past (the rest), they agree.
   68's MM_2 runs had none off (70). Whether the update or this demo causes it isn't known: MM_2 can't be rerun here.
 - **Change:** the launcher's checked version is 1.42.0.2.
+
+### 77. A deathmatch demo had no players
+
+Fixed, 18 Dec 2026.
+
+- **Problem:** the window said "No players in this demo's match" for a deathmatch demo, and gave no stats after it. The
+  match began when a freeze time ended outside warmup. That server has `mp_freezetime 0`: no freeze time ever ends, so
+  0 of 77 kills were in the match.
+- **Change** (`tools/history`): in a demo where no freeze time ends, the match is every tick after CS2 says it has
+  started (`m_bHasMatchStarted`), outside warmup and freeze time. With `mp_teammates_are_enemies` nobody is a teammate:
+  34 of the 77 kills were by a player of the same team. Kills in a mode without rounds (deathmatch, Arms Race, respawn
+  on) get round 0, so the window leaves out opening duels, the round count and multi-kill rounds.
+- **Proof, the deathmatch demo** (Cobblestone, 10 players, 13,522 ticks): 77 of 77 kills in the match and 272 of 272 gun
+  hits on an enemy (152 before). Kills, deaths, assists and gun shots equal a count of the raw `player_death` and
+  `weapon_fire` events for all 10 players, 1,058 shots.
+- **Proof, other demos:** the history files of all 39 other local demos with players (pro and matchmaking) are the same
+  byte for byte with the old and the new reader.
+- **Open:** not run in game. `tools/shotreport` still finds no match in such a demo.

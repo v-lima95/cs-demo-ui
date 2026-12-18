@@ -80,6 +80,21 @@ TEST_CASE("match stats: kills, deaths, opening duels, shots and hits taken in th
     std::remove(path.c_str());
 }
 
+TEST_CASE("match stats: deathmatch kills have no round, so no opening duels or multi-kill rounds") {
+    std::vector<HudFileKill> kills = {Kill(103, 0, 1, 0, kHudKillInMatch), Kill(105, 0, 1, 0, kHudKillInMatch)};
+    std::string path =
+        WriteTestFile("hud_test_deathmatch_stats.hudhist", TestFileBytes(100, 10, MatchPlayers(), {}, kills));
+    HudHistoryFile file;
+    std::string error;
+    REQUIRE_MESSAGE(file.Open(path.c_str(), &error), error);
+    MatchStats stats = SummarizeMatch(file, 0, {});
+    CHECK(stats.kills == 2);
+    CHECK(stats.rounds == 0);
+    CHECK(stats.openingKills == 0);
+    CHECK(stats.multiKillRounds[2] == 0);
+    std::remove(path.c_str());
+}
+
 TEST_CASE("match stats: a preview line and a stat line read back in the window") {
     PreviewPlayer player;
     player.steamId = 76561198000000000ull;

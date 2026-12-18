@@ -874,12 +874,14 @@ static void DrawStats(const SessionView& session) {
     if (kills > 0) {
         line.push_back(std::to_string(ScorePercent(st.Get("headshots"), kills)) + "% headshots");
     }
-    line.push_back("opening duels " + std::to_string(st.Get("opening_kills")) + " won, " +
-                   std::to_string(st.Get("opening_deaths")) + " lost");
-    if (st.Get("rounds") > 0) {
+    if (st.Get("rounds") > 0) {  // a mode without rounds has no opening duels
+        line.push_back("opening duels " + std::to_string(st.Get("opening_kills")) + " won, " +
+                       std::to_string(st.Get("opening_deaths")) + " lost");
         line.push_back(std::to_string(st.Get("rounds")) + " rounds");
     }
-    Words(g_semiBold, kSmall, kSoft, Joined(line));
+    if (!line.empty()) {
+        Words(g_semiBold, kSmall, kSoft, Joined(line));
+    }
     line.clear();
     for (int n = 2; n <= 5; n++) {
         int rounds = st.Get(("rounds_" + std::to_string(n) + "k").c_str());
