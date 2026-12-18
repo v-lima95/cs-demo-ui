@@ -57,6 +57,8 @@ type track struct {
 	punchBase    int64
 	punchPawn    uint16
 	kicks        []kickEntry
+	// The team on the first and the last live tick (collector.isLive).
+	liveFirstTeam, liveLastTeam uint8
 }
 
 type collector struct {
@@ -70,6 +72,7 @@ type collector struct {
 	fired, dry         [shotSourceCount]int
 	counts             map[string]int
 	isMatchStarted     bool
+	liveTicks          map[int]bool
 	pendingFireBullets []pendingFireBullets
 	fireBullets        []firedShot
 	kills              []collectedKill
@@ -118,6 +121,58 @@ func matchHurts(shots []firedShot, hurts []collectedHurt) (unmatched int) {
 type collectedKill struct {
 	killer, victim, assister uint64
 	entry                    killEntry
+	isLive                   bool
+}
+
+// A match under way by the game's own rules. Only for a demo where no freeze time ends (markLiveAsMatch).
+func (c *collector) isLive() bool {
+	state := c.parser.GameState()
+	rules := state.Rules().Entity()
+	if rules == nil || state.IsWarmupPeriod() {
+		return false
+	}
+	hasStarted, _ := boolProperty(rules, "m_pGameRules.m_bHasMatchStarted")
+	isFreeze, _ := boolProperty(rules, "m_pGameRules.m_bFreezePeriod")
+	return hasStarted && !isFreeze
+}
+
+// Deathmatch without freeze time, or a demo recorded inside its only round: no freeze time ends, so nothing counted
+// as the match. Its live ticks are the match.
+func (c *collector) markLiveAsMatch() {
+	if c.isMatchStarted {
+		return
+	}
+	for _, t := range c.tracks {
+		t.entry.firstTeam, t.entry.lastTeam = t.liveFirstTeam, t.liveLastTeam
+		for i := range t.records {
+			if t.records[i].flags&recordPresent != 0 && c.liveTicks[c.firstTick+i] {
+				t.records[i].flags |= recordInMatch
+			}
+		}
+	}
+	for i := range c.kills {
+		if c.kills[i].isLive {
+			c.kills[i].entry.flags |= killInMatch
+		}
+	}
+}
+
+func isOn(conVars map[string]string, name string) bool {
+	return conVars[name] == "true" || conVars[name] == "1"
+}
+
+// Deathmatch, Arms Race and servers where the dead respawn: their kills get round 0, so no opening duels or
+// multi-kill rounds are counted.
+func hasRounds(conVars map[string]string) bool {
+	if mode := conVars["game_mode"]; conVars["game_type"] == "1" && (mode == "0" || mode == "2") {
+		return false
+	}
+	return !isOn(conVars, "mp_respawn_on_death_t") && !isOn(conVars, "mp_respawn_on_death_ct")
+}
+
+// In a free-for-all the team says nothing: everyone is an enemy.
+func isTeammate(a, b *common.Player, conVars map[string]string) bool {
+	return a.Team == b.Team && !isOn(conVars, "mp_teammates_are_enemies")
 }
 
 type pendingShot struct {
@@ -463,6 +518,10 @@ func (c *collector) onFrameDone() {
 		if tick > c.lastTick {
 			c.lastTick = tick
 		}
+		isLive := c.isLive()
+		if isLive {
+			c.liveTicks[tick] = true
+		}
 		for _, player := range state.Participants().Playing() {
 			if player == nil || !hasIdentity(player) {
 				continue
@@ -480,6 +539,12 @@ func (c *collector) onFrameDone() {
 					}
 					t.entry.lastTeam = uint8(team)
 				}
+			}
+			if team := player.Team; isLive && (team == common.TeamTerrorists || team == common.TeamCounterTerrorists) {
+				if t.liveFirstTeam == 0 {
+					t.liveFirstTeam = uint8(team)
+				}
+				t.liveLastTeam = uint8(team)
 			}
 			t.records[i] = r
 			if player.Name != "" {
@@ -516,6 +581,9 @@ func (c *collector) onKill(e events.Kill) {
 	}
 	k := killEntry{tick: int32(tick), roundSeconds: unknownFloat, roundTimeSeconds: unknownFloat,
 		distance: unknownFloat, round: uint16(state.TotalRoundsPlayed() + 1)}
+	if !state.IsWarmupPeriod() && !hasRounds(state.Rules().ConVars()) {
+		k.round = 0
+	}
 	if e.Weapon != nil {
 		k.weapon = e.Weapon.String()
 		if e.Weapon.Entity != nil {
@@ -539,13 +607,13 @@ func (c *collector) onKill(e events.Kill) {
 		k.roundTimeSeconds = float32(roundTime.Seconds())
 	}
 
-	collected := collectedKill{entry: k, victim: playerKey(e.Victim)}
+	collected := collectedKill{entry: k, victim: playerKey(e.Victim), isLive: c.isLive()}
 	c.trackOf(e.Victim)
 	if e.Killer != nil {
 		collected.killer = playerKey(e.Killer)
 		c.trackOf(e.Killer)
 		if e.Killer != e.Victim {
-			if e.Killer.Team == e.Victim.Team {
+			if isTeammate(e.Killer, e.Victim, state.Rules().ConVars()) {
 				collected.entry.flags |= killTeamKill
 			}
 			collected.entry.distance = float32(e.Killer.Position().Sub(e.Victim.Position()).Norm())
@@ -623,7 +691,7 @@ func readDemo(in io.Reader, size uint64, name string) (*history, error) {
 	defer parser.Close()
 
 	c := &collector{parser: parser, firstTick: -1, lastTick: -1, tracks: map[uint64]*track{}, lastClip: map[uint64]int{},
-		counts: map[string]int{}, freezeEndTick: -1}
+		counts: map[string]int{}, freezeEndTick: -1, liveTicks: map[int]bool{}}
 
 	parser.RegisterNetMessageHandler(c.onFireBullets)
 	parser.RegisterEventHandler(func(e events.PlayerButtonsStateUpdate) {
@@ -680,7 +748,8 @@ func readDemo(in io.Reader, size uint64, name string) (*history, error) {
 		}
 		attacker := playerKey(e.Attacker)
 		c.hurts = append(c.hurts, collectedHurt{tick: parser.GameState().IngameTick(), attacker: attacker,
-			damagesEnemy: attacker != playerKey(e.Player) && e.Attacker.Team != e.Player.Team && e.HealthDamage > 0})
+			damagesEnemy: attacker != playerKey(e.Player) && e.HealthDamage > 0 &&
+				!isTeammate(e.Attacker, e.Player, parser.GameState().Rules().ConVars())})
 	})
 	parser.RegisterEventHandler(func(events.FrameDone) { c.onFrameDone() })
 
@@ -691,6 +760,8 @@ func readDemo(in io.Reader, size uint64, name string) (*history, error) {
 	if c.firstTick < 0 {
 		return nil, fmt.Errorf("%s has no ticks with players", name)
 	}
+
+	c.markLiveAsMatch()
 
 	header := fileHeader{
 		firstTick: int32(c.firstTick),

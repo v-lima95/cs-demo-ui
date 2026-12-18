@@ -180,6 +180,10 @@ TEST_CASE("kill line: CS2's clock, the weapon's name and what sets the kill apar
     HudFormatKillLine(kill, left, sizeof(left), right, sizeof(right));
     CHECK(std::string(left) == "R7 1:38");
     CHECK(std::string(right) == "AK-47 \xC2\xB7 HS");
+    kill.round = 0;  // deathmatch
+    kill.roundSeconds = -1.f;
+    HudFormatKillLine(kill, left, sizeof(left), right, sizeof(right));
+    CHECK(std::string(left).empty());
 }
 
 TEST_CASE("panel menu: ≡ at the top right, its rows under it, the top line ending left of it") {

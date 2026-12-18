@@ -272,7 +272,11 @@ std::string HudKillNotes(const HudFileKill& kill) {
 void HudFormatKillLine(const HudFileKill& kill, char* left, size_t leftSize, char* right, size_t rightSize) {
     char clock[16];
     HudFormatRoundClock(kill, clock, sizeof(clock));
-    snprintf(left, leftSize, "R%d%s%s", kill.round, clock[0] != '\0' ? " " : "", clock);
+    if (kill.round > 0) {
+        snprintf(left, leftSize, "R%d%s%s", kill.round, clock[0] != '\0' ? " " : "", clock);
+    } else {
+        snprintf(left, leftSize, "%s", clock);
+    }
     std::string notes = HudKillNotes(kill);
     snprintf(right, rightSize, "%s%s%s", HudKillWeaponName(kill).c_str(), notes.empty() ? "" : " \xC2\xB7 ",
              notes.c_str());
