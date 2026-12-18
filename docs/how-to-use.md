@@ -19,13 +19,28 @@ Nothing goes into CS2 by hand: cs-demo-ui adds the HUD when a demo starts and re
 
 ## Watch a demo
 
-![The cs-demo-ui window: drop area, recent demos, and who the camera follows](images/how-to-use/window-ready.png)
+![The cs-demo-ui window: drop area and recent demos](images/how-to-use/window-ready.png)
 
 1. Start Steam.
 2. Open **cs-demo-ui** from the applications menu and drop the `.dem` file on its window, or click **Open demo…** or a recent demo. Opening a `.dem` file with cs-demo-ui from the file manager works too.
-3. The window reads the demo (about 10 s) and lists its map and players by the side they started on, with kills, deaths and assists. You're picked when you played in it. Click a player to follow them (bots can't be followed); **Play** with nobody picked leaves the camera to CS2.
+3. Pick who to watch: the window lists the demo's players before CS2 starts ([Pick a player](#pick-a-player)).
 4. **Play**: CS2 starts the demo with the panel at the right edge. Closing the window while CS2 runs only minimizes it.
 5. Close CS2 when you're done: the window removes the HUD and shows the followed player's match ([When CS2 closes](#when-cs2-closes)).
+
+### Pick a player
+
+![The window with the players of FURIA vs Spirit on Dust II in two columns, STARTED CT and STARTED T, with kills, deaths and assists. donk is picked.](images/how-to-use/window-players.png)
+
+The window reads the demo first (about 10 s for a whole match) and shows its map and players, by the side they started on and with the most kills first.
+
+- **K – D · A:** kills, deaths and assists in the match, warmup left out.
+- **Click a player** to follow them. The green mark and "Camera follows donk" at the bottom show who's picked. You're picked already when you played in the demo. Bots can't be followed.
+- **Nobody picked:** **Play** leaves the camera to CS2.
+- **Back** returns to the start. After the demo, **Watch other player** returns to this list.
+
+CS2 uses what the window read, so it doesn't read the demo again. In a terminal, `cs-demo-ui match.dem --preview` prints the list.
+
+### While you watch
 
 The ⋯ menu has **Panel settings**, **Remove the HUD from CS2**, **Open data folder** and **About**. **Details** shows every message.
 
@@ -34,7 +49,7 @@ The ⋯ menu has **Panel settings**, **Remove the HUD from CS2**, **Open data fo
 In CS2, the demo controls at the bottom of the screen pause, change speed and pick the round and the player.
 
 - **Camera:** starts on the player picked in the window if they're in the demo, and comes back to them at the next round after they die, and after a seek. Picking a living player with CS2's controls, or jumping to someone's shot, follows them instead.
-- **Reading the whole demo:** cs-demo-ui reads the demo while CS2 starts (about 20 s for a long one). After that the graph shows the seconds before any seek or player switch, and the steps and score work.
+- **Reading the whole demo:** the window has read it before CS2 starts; from a terminal, cs-demo-ui reads it while CS2 starts (about 20 s for a long one). Once it's read, the graph shows the seconds before any seek or player switch, and the steps and score work.
 - **TrueView:** cs-demo-ui turns on CS2's TrueView, which draws the followed player as they saw themselves, a few ticks ahead of the server. The panel follows that tick once the demo is read. To turn it off: [console version](#console-version).
 - **Free camera:** with no player on screen the panel is hidden. Move the cursor to its place to bring it back, e.g. to move it.
 - **Pause** keeps the graph. A pause in slow motion resumes at that speed; pick 1x on the speed bar for normal speed.
@@ -204,7 +219,7 @@ The button strip reads **◁ DUEL 3/12 ▷**: the 3rd of the 12 kills and deaths
 
 ## When CS2 closes
 
-![The window after CS2 closed: 67%, 31 of 46 first shots accurate, and one thing to practise](images/how-to-use/window-done.png)
+![The window after CS2 closed: 75%, 83 of donk's 111 first shots accurate, one thing to practise, then the match and shooting stats](images/how-to-use/window-done.png)
 
 The window removes the HUD ("CS2 is back to normal") and scores the followed player's first shots:
 

@@ -31,6 +31,7 @@ type demoData struct {
 	deaths     []death
 	roundEnds  map[int]int
 	rounds     int
+	hasMatch   bool
 	warnings   map[string]int
 	diag       collectDiagnostics
 	shotSource string
@@ -95,14 +96,16 @@ type pendingFire struct {
 }
 
 type collector struct {
-	parser          *demoinfocs.Parser
-	data            *demoData
-	bySteamID       map[uint64]int
-	pending         []pendingShot
-	pendingFires    []pendingFire
-	lastTick        int
-	round           int
-	roundStartTick  int
+	parser       *demoinfocs.Parser
+	data         *demoData
+	bySteamID    map[uint64]int
+	pending      []pendingShot
+	pendingFires []pendingFire
+	lastTick     int
+	// The match is the live ticks, not from the first freeze time's end (collect).
+	isByLiveTicks   bool
+	round           int // 0 in a mode without rounds
+	roundStartTick  int // -1: not known
 	afterRoundEnd   bool
 	lastHeld        map[int]heldGun
 	diedSince       map[int]bool
@@ -278,7 +281,71 @@ func clipOf(player *common.Player) (int, bool) {
 	return weapon.AmmoInMagazine(), true
 }
 
-func collect(path string) (data *demoData, err error) {
+func isOn(conVars map[string]string, name string) bool {
+	return conVars[name] == "true" || conVars[name] == "1"
+}
+
+// Deathmatch, Arms Race and servers where the dead respawn have none. As tools/history's.
+func hasRounds(conVars map[string]string) bool {
+	if mode := conVars["game_mode"]; conVars["game_type"] == "1" && (mode == "0" || mode == "2") {
+		return false
+	}
+	return !isOn(conVars, "mp_respawn_on_death_t") && !isOn(conVars, "mp_respawn_on_death_ct")
+}
+
+func (c *collector) isFreeForAll() bool {
+	return isOn(c.parser.GameState().Rules().ConVars(), "mp_teammates_are_enemies")
+}
+
+func (c *collector) currentRound() int {
+	state := c.parser.GameState()
+	if !hasRounds(state.Rules().ConVars()) {
+		return 0
+	}
+	return state.TotalRoundsPlayed() + 1
+}
+
+func (c *collector) startRound(startTick int) {
+	c.data.hasMatch = true
+	c.round, c.roundStartTick, c.afterRoundEnd = c.currentRound(), startTick, false
+	c.data.rounds = max(c.data.rounds, c.round)
+}
+
+// A match under way by the game's own rules, as tools/history's isLive.
+func (c *collector) isLive() bool {
+	rules := c.parser.GameState().Rules().Entity()
+	hasStarted, _ := intProperty(rules, "m_pGameRules.m_bHasMatchStarted")
+	isFreeze, _ := intProperty(rules, "m_pGameRules.m_bFreezePeriod")
+	return hasStarted != 0 && isFreeze == 0
+}
+
+func (c *collector) isInMatch() bool {
+	if c.parser.GameState().IsWarmupPeriod() {
+		return false
+	}
+	if !c.isByLiveTicks {
+		return c.data.hasMatch
+	}
+	if !c.isLive() {
+		return false
+	}
+	if !c.data.hasMatch || c.round != c.currentRound() {
+		c.startRound(-1)
+	}
+	return true
+}
+
+// A match begins when a freeze time ends. In a demo where none does (deathmatch, finding 77) the live ticks are the
+// match: it is read again for them.
+func collect(path string) (*demoData, error) {
+	data, err := collectMatch(path, false)
+	if err != nil || data.hasMatch {
+		return data, err
+	}
+	return collectMatch(path, true)
+}
+
+func collectMatch(path string, isByLiveTicks bool) (data *demoData, err error) {
 	in, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -296,7 +363,7 @@ func collect(path string) (data *demoData, err error) {
 		warnings:   map[string]int{},
 		diag:       collectDiagnostics{walkPercent: map[int]int{}},
 	}
-	c := &collector{parser: parser, data: data, bySteamID: map[uint64]int{}, lastTick: -1,
+	c := &collector{parser: parser, data: data, isByLiveTicks: isByLiveTicks, bySteamID: map[uint64]int{}, lastTick: -1,
 		lastHeld: map[int]heldGun{}, diedSince: map[int]bool{}, lastClip: map[uint64]int{}}
 
 	parser.RegisterNetMessageHandler(func(m *msg.CDemoFileHeader) {
@@ -311,15 +378,10 @@ func collect(path string) (data *demoData, err error) {
 		if state.IsWarmupPeriod() {
 			return
 		}
-		c.round = state.TotalRoundsPlayed() + 1
-		c.roundStartTick = state.IngameTick()
-		c.afterRoundEnd = false
-		if c.round > data.rounds {
-			data.rounds = c.round
-		}
+		c.startRound(state.IngameTick())
 	})
 	parser.RegisterEventHandler(func(events.RoundEnd) {
-		if c.round > 0 && !parser.GameState().IsWarmupPeriod() {
+		if c.isInMatch() {
 			data.roundEnds[c.round] = parser.GameState().IngameTick()
 			c.afterRoundEnd = true
 		}
@@ -327,7 +389,7 @@ func collect(path string) (data *demoData, err error) {
 
 	parser.RegisterEventHandler(func(e events.WeaponFire) {
 		state := parser.GameState()
-		if c.round == 0 || state.IsWarmupPeriod() || e.Shooter == nil || e.Shooter.SteamID64 == 0 ||
+		if !c.isInMatch() || e.Shooter == nil || e.Shooter.SteamID64 == 0 ||
 			!isGunEquipment(e.Weapon) {
 			return
 		}
@@ -341,7 +403,7 @@ func collect(path string) (data *demoData, err error) {
 		}
 		data.diag.fireBullets++
 		state := parser.GameState()
-		if c.round == 0 || state.IsWarmupPeriod() {
+		if !c.isInMatch() {
 			data.diag.fireBulletsOutside++
 			return
 		}
@@ -349,7 +411,7 @@ func collect(path string) (data *demoData, err error) {
 	})
 
 	parser.RegisterEventHandler(func(e events.PlayerHurt) {
-		if c.round == 0 || parser.GameState().IsWarmupPeriod() || !isGunEquipment(e.Weapon) {
+		if !c.isInMatch() || !isGunEquipment(e.Weapon) {
 			return
 		}
 		attacker, victim := c.trackOf(e.Attacker), c.trackOf(e.Player)
@@ -358,12 +420,12 @@ func collect(path string) (data *demoData, err error) {
 		}
 		data.hurts = append(data.hurts, hurt{
 			tick: parser.GameState().IngameTick(), attacker: attacker, victim: victim, damage: e.HealthDamage,
-			hitGroup: int(e.HitGroup), teammate: e.Attacker.Team == e.Player.Team,
+			hitGroup: int(e.HitGroup), teammate: e.Attacker.Team == e.Player.Team && !c.isFreeForAll(),
 		})
 	})
 
 	parser.RegisterEventHandler(func(e events.Kill) {
-		if c.round == 0 || parser.GameState().IsWarmupPeriod() {
+		if !c.isInMatch() {
 			return
 		}
 		victim := c.trackOf(e.Victim)
@@ -387,7 +449,7 @@ func collect(path string) (data *demoData, err error) {
 			return
 		}
 		c.lastTick = tick
-		if c.round > 0 && !state.IsWarmupPeriod() {
+		if c.isInMatch() {
 			for _, p := range c.pending {
 				c.completeShot(p)
 			}
@@ -504,14 +566,19 @@ func (c *collector) receiveFire(m *msg.CMsgTEFireBullets, tick int) {
 func (c *collector) newShot(tick, player int, shooter *common.Player, w *weaponSpeed, weapon *sendtables.Entity,
 	maxSpeed float64, scoped bool) *shot {
 	eye, _ := shooter.PositionEyes()
+	roundTicks := -1
+	if c.roundStartTick >= 0 {
+		roundTicks = tick - c.roundStartTick
+	}
 	sh := &shot{
 		tick:            tick,
 		round:           c.round,
-		roundTicks:      tick - c.roundStartTick,
+		roundTicks:      roundTicks,
 		afterRoundEnd:   c.afterRoundEnd,
 		player:          player,
 		slot:            shooter.EntityID,
 		team:            int(shooter.Team),
+		isFreeForAll:    c.isFreeForAll(),
 		weapon:          w,
 		scoped:          scoped,
 		maxSpeed:        maxSpeed,

@@ -296,6 +296,41 @@ func TestTargets(t *testing.T) {
 	}
 }
 
+func TestFreeForAllAimsAtOwnTeam(t *testing.T) {
+	at := func(team int) *track {
+		return &track{samples: []sample{{tick: 100, team: team, eye: [3]float32{500, 0, 0}}}}
+	}
+	tracks := []*track{at(2), at(2), at(3)}
+	sh := akShot(100)
+	sh.player, sh.team, sh.view = 0, 2, [3]float64{1, 0, 0}
+	findCandidates(sh, tracks)
+	if len(sh.candidates) != 1 || sh.candidates[0].player != 2 {
+		t.Errorf("teams: %v, want only player 2", sh.candidates)
+	}
+	sh.isFreeForAll = true
+	findCandidates(sh, tracks)
+	if len(sh.candidates) != 2 {
+		t.Errorf("free-for-all: %v, want players 1 and 2", sh.candidates)
+	}
+}
+
+func TestModesWithoutRounds(t *testing.T) {
+	for _, c := range []struct {
+		conVars map[string]string
+		want    bool
+	}{
+		{map[string]string{}, true},
+		{map[string]string{"game_type": "0", "game_mode": "2"}, true},
+		{map[string]string{"game_type": "1", "game_mode": "2"}, false},
+		{map[string]string{"game_type": "1", "game_mode": "0"}, false},
+		{map[string]string{"game_type": "0", "game_mode": "0", "mp_respawn_on_death_ct": "true"}, false},
+	} {
+		if hasRounds(c.conVars) != c.want {
+			t.Errorf("%v: not %v", c.conVars, c.want)
+		}
+	}
+}
+
 func TestViewVectorAndAim(t *testing.T) {
 	v := viewVector(0, 90)
 	if math.Abs(v[0]) > 1e-9 || math.Abs(v[1]-1) > 1e-9 {

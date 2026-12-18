@@ -15,7 +15,7 @@ import (
 )
 
 // Bump with any column or rule change (docs/shot-report.md): tools/shot_report.py rebuilds older tables.
-const formatVersion = 7
+const formatVersion = 8
 
 func main() {
 	outDir := flag.String("out", "", "folder for the tables")
@@ -223,7 +223,12 @@ var shotColumns = []column[shotRow]{
 	{"map", func(s shotRow) string { return s.r.data.mapName }},
 	{"round", func(s shotRow) string { return strconv.Itoa(s.round) }},
 	{"tick", func(s shotRow) string { return strconv.Itoa(s.tick) }},
-	{"round_time_s", func(s shotRow) string { return num(float64(s.roundTicks)/s.r.tm.tickRate, 2) }},
+	{"round_time_s", func(s shotRow) string {
+		if s.roundTicks < 0 {
+			return ""
+		}
+		return num(float64(s.roundTicks)/s.r.tm.tickRate, 2)
+	}},
 	{"after_round_end", func(s shotRow) string { return flag01(s.afterRoundEnd) }},
 	{"steamid", func(s shotRow) string { return strconv.FormatUint(s.shooter().steamID, 10) }},
 	{"name", func(s shotRow) string { return s.shooter().name }},

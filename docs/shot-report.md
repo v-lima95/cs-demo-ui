@@ -80,6 +80,9 @@ The ticks are the server's, a few behind the demo's own count; the lead-in cover
   (shotguns: one per pull), the weapon from the record's item definition. Warmup and rounds before the first are left
   out. A demo without any record (none in the corpus) falls back on `weapon_fire` / `m_fLastShotTime`, less clicks on
   an empty magazine (empty before and after), and says so (`shot_source` in `meta.json`).
+- **Deathmatch (CS2):** a demo where no freeze time ends counts from when CS2 says the match has started (finding 77).
+  Modes without rounds have round 0. With `mp_teammates_are_enemies` everyone is an enemy. Bots aren't counted, as in
+  every demo: shots at them have no target, hit, kill or duel.
 - **Verdict** (Rule V): `in_air`, `moving` or `accurate` from the record; `at_limit` only by the speed rule, for a shot
   without a record or a landing tick without Extra ([measurement-spec.md](measurement-spec.md), 5 and 11).
 - **Recovering** (Rule F): `recovering`, with the cause `landing`, `drew` or `scoped`
@@ -134,7 +137,7 @@ Per demo, in `<out>/tables/<group>/` (the group's label in lower case, other cha
 
 | Group | Columns |
 | --- | --- |
-| Shot | `demo`, `map`, `round`, `tick`, `round_time_s` (since the freeze time ended), `after_round_end` |
+| Shot | `demo`, `map`, `round`, `tick`, `round_time_s` (since the freeze time ended; empty when none did), `after_round_end` |
 | Shooter | `steamid`, `name`, `slot`, `team` |
 | Gun | `weapon`, `category`, `scoped`, `max_speed`, `threshold` (the line) |
 | Movement | `speed`, `speed_ratio` (speed / max speed), `band`, `on_ground`, `ducking`, `walking` |
