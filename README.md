@@ -57,11 +57,20 @@ To update, do the same with the new release. To remove it, run `./install.sh --u
 1. Start Steam.
 2. Open **cs-demo-ui** from the applications menu and drop your `.dem` file on its window, or click **Open demo…**. Opening a `.dem` file with cs-demo-ui from the file manager works too, and so does `cs-demo-ui match.dem` in a terminal.
 
-CS2 starts the demo with the panel. When CS2 closes, the window removes the panel and shows a summary. Closing the window early only minimizes it.
+3. The window reads the demo (about 10 seconds) and, before CS2 starts, shows its map and players with their kills, deaths and assists. Click the player you want to watch. If you played in the demo, you're already picked.
+
+   <img src="docs/images/how-to-use/window-players.png" width="480" alt="The window listing the players of FURIA vs Spirit on Dust II in two teams, with kills, deaths and assists. donk is picked.">
+
+4. Click **Play**. CS2 starts the demo with the panel and the camera on that player.
+5. Close CS2 when you're done. The window removes the panel and shows how that player did: first shots, match and shooting.
+
+   <img src="docs/images/how-to-use/window-done.png" width="480" alt="The window after CS2 closed: 75%, 83 of donk's 111 first shots accurate, one thing to practise, and donk's match and shooting stats">
+
+Closing the window while CS2 runs only minimizes it.
 
 **VAC is off while you watch.** CS2 loads the panel only in `-insecure` mode, so that's how cs-demo-ui starts it. In that mode you can't join VAC-secured servers: to play, close CS2 and start it from Steam.
 
-The camera starts on you if you played in the demo. Use CS2's own demo controls to pause, change speed and switch players.
+Use CS2's own demo controls to pause, change speed and switch players.
 
 ## Read the panel
 
@@ -88,7 +97,8 @@ Move the mouse cursor over the panel (e.g. with CS2's demo controls open) to see
 
 - **Replay a moment:** jump back or forward 2, 5 or 10 seconds, or step one tick at a time.
 - **Step through duels:** each kill and death of the player you're watching, from 5 seconds before it. The control panel (the button left of ≡) steps through their kills, deaths and bad shots too.
-- **Get a summary:** when CS2 closes, the window sums up the player's first shots and, if it sees a pattern, names one habit to practise.
+- **Compare players:** after a demo, **Watch other player** goes back to its player list.
+- **Get a summary:** when CS2 closes, the window sums up the player's first shots, match and shooting by weapon and, if it sees a pattern, names one habit to practise.
 - **Arrange it:** drag the panel anywhere, stretch the graph up to 10 seconds, turn off any part you don't need.
 
 How to use each of these: [the guide](docs/how-to-use.md).
